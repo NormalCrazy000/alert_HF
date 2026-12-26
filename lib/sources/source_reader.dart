@@ -50,8 +50,9 @@ class Checkpoint {
   final String? lastModified;
 }
 
-/// The result of reading a source.
-typedef Reading = ({List<News> news, Checkpoint checkpoint});
+/// The result of reading a source. With onlyChanges the news that is not there
+/// didn't change, rather than being gone.
+typedef Reading = ({List<News> news, Checkpoint checkpoint, bool onlyChanges});
 
 /// Reads the news of the sources, whatever their kind.
 class SourceReader {
@@ -96,10 +97,18 @@ class SourceReader {
         final start =
             from?.time.subtract(_nvdOverlap) ?? now.subtract(_nvdFirstPeriod);
         final news = await _readNvd(source.url, start, now);
-        return (news: news, checkpoint: Checkpoint(time: now));
+        return (
+          news: news,
+          checkpoint: Checkpoint(time: now),
+          onlyChanges: true,
+        );
       case SourceKind.googleNews:
         final news = await _searchGoogle(source, filters);
-        return (news: news, checkpoint: Checkpoint(time: now));
+        return (
+          news: news,
+          checkpoint: Checkpoint(time: now),
+          onlyChanges: false,
+        );
       case SourceKind.feed || SourceKind.kev || SourceKind.hibp:
         final download = await _downloader.download(
           source.url,
@@ -113,6 +122,7 @@ class SourceReader {
             etag: download.etag,
             lastModified: download.lastModified,
           ),
+          onlyChanges: download.body == null,
         );
     }
   }

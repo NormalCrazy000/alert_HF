@@ -122,6 +122,72 @@ void main() {
     expect((await byKey('hibp')).lastSuccess, isNull);
   });
 
+  test('a success forgets the failures before it', () async {
+    final id = (await byKey('cert-agid')).id!;
+    await store.recordError(
+      id,
+      const SourceException(SourceProblem.httpError, '503'),
+    );
+    await db.update('sources', {
+      'failing': const Duration(hours: 24).inMilliseconds,
+    }, where: 'id = $id');
+    expect(await store.toReport(), hasLength(1));
+    await store.recordSuccess(id, DateTime.utc(2026, 12, 26, 10));
+    expect(await store.toReport(), isEmpty);
+  });
+
+  group('starting over', () {
+    /// Makes every source look as if it was checked long ago.
+    Future<void> checked() => db.update('sources', {
+      'since': 0,
+      'last_check': 1,
+      'checkpoint': 1,
+      'etag': 'v1',
+    });
+
+    /// Whether the source with this [key] starts over.
+    Future<bool> startsOver(String key) async {
+      final source = await byKey(key);
+      final isNew = source.since!.year > 2000;
+      expect(source.checkpoint == null, isNew);
+      expect(source.lastCheck == null, isNew);
+      return isNew;
+    }
+
+    test('happens when a source is switched on', () async {
+      await checked();
+      final (nvd, debian) = (await byKey('nvd'), await byKey('debian'));
+      await store.setSchedule(nvd.id!, active: true, interval: 900);
+      expect(await startsOver('nvd'), isFalse);
+      await store.setSchedule(debian.id!, active: true);
+      expect(await startsOver('debian'), isTrue);
+    });
+
+    test('happens when the defaults switch it on again', () async {
+      await store.setSchedule((await byKey('nvd')).id!, active: false);
+      await checked();
+      await store.restoreDefaults();
+      expect(await startsOver('nvd'), isTrue);
+      expect(await startsOver('hibp'), isFalse);
+      expect(await startsOver('debian'), isFalse);
+    });
+
+    test('happens to a feed with a new address, not a new name', () async {
+      await store.save(feed);
+      expect((await byKey(feed.key)).since, isNotNull);
+      await checked();
+      final id = (await byKey(feed.key)).id;
+      await store.save(
+        Source.custom(id: id, name: 'Altro', url: '${feed.url}'),
+      );
+      expect(await startsOver(feed.key), isFalse);
+      await store.save(
+        Source.custom(id: id, name: 'Altro', url: 'https://example.org/2'),
+      );
+      expect(await startsOver('https://example.org/2'), isTrue);
+    });
+  });
+
   test('deleting a feed never widens the filters that used it', () async {
     final filters = FilterStore(db);
     await store.save(feed);

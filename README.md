@@ -3,12 +3,36 @@
 An Android app that checks public security sources and alerts you when a piece of news is about a name you follow (Nexi, Unieuro, Ubuntu…).
 There is no server: the data stays on the phone, and is left out of Android's automatic backup too.
 
-For now there are the **Filters** and **Sources** sections. The app doesn't check the sources by itself yet: history and notifications are described in [plan/alert-hf.md](plan/alert-hf.md) (in Italian).
+How it was planned is in [plan/alert-hf.md](plan/alert-hf.md) (in Italian).
+
+To start: add a filter with the name to follow, then turn on **Automatic check** in the settings.
 
 ## Language
 
 The app is in Italian if the phone is in Italian, and in English otherwise. From Android 13 you can also choose the language of this app alone, in the phone settings.
 What you write, the names of the sources and the news stay in their own language.
+
+## Alerts
+
+**Check now** reads the active sources and keeps, as alerts, the news that at least one active filter looks for. News found by several filters is one alert, with the names of them all; articles of different sources about the same attack stay separate.
+
+- An alert is **New**, **Seen** or **Resolved**. You choose the last two when you open it.
+- If its title, text, severity or "already exploited" changes, it goes back to **New**, and shows how it was before and after. Dates, links and spaces don't count. For Google News only the title does, as the rest changes all the time.
+- A **muted** alert still records its changes, but doesn't notify them.
+- For a filter that is new, or now looks for something else, and for a source just switched on, the news already there enters as **Seen**. News over 7 days old stays hidden until it changes. NVD also tells of old CVEs that have just changed: those never seen before come in as **New** only if they are critical or already exploited, otherwise they stay hidden.
+- Links open in the browser of the phone, only if they are HTTPS and after you confirm the site.
+- Deleting a filter leaves its alerts. An alert is deleted when its news has been gone from the source for 365 days.
+
+### Automatic check
+
+When it is on, a service checks the sources even with the app closed, and starts again by itself when the phone restarts or the app is updated. Android demands a fixed notification, which shows the last check.
+
+- Each new or changed alert has its own notification: tap it to open the alert. If a check has more than 20, or Android has no room for them, there is a single summary. With about 45 notifications still on the screen, each new summary takes the place of the last: the alerts are all in the list anyway. The first check of a filter has a single summary too.
+- Without network nothing is lost, as long as the source still has the news when the network is back.
+- If a source fails for 24 hours while there is network, a notification says so.
+- The app asks to send notifications and to be left out of the battery saving. Without the second, Android can delay the checks, even by hours.
+- To be on time, the service keeps the processor awake: it uses more battery. A longer interval helps only in part.
+- Some brands stop the apps in the background anyway: see [dontkillmyapp.com](https://dontkillmyapp.com). If it happens, the service starts again when you open the app.
 
 ## Filters
 
@@ -66,7 +90,7 @@ Files with `"version": 1`, without `sources`, can still be imported.
 | Microsoft MSRC (off) | `microsoft` | vulnerabilities of Microsoft products, 3.5 MB per reading |
 
 - You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state and interval.
-- The interval between checks is 300 seconds, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned. The minimum is 60.
+- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned. The minimum is 60.
 - **Try source** reads it at once and shows what it returns. For NVD, about the last day is enough.
 - **Google News gets the words to look for** of the active filters that use it. If you don't want that, switch it off or remove it from the filter.
 

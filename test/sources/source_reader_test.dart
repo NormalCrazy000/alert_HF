@@ -52,6 +52,7 @@ void main() {
         .read(sourceOf(SourceKind.feed), filters: []);
     expect(reading.news.map((n) => n.id), ['a', 'b']);
     expect(reading.checkpoint.etag, '"nuovo"');
+    expect(reading.onlyChanges, isFalse);
     expect(reading.checkpoint.time.isBefore(before), isFalse);
   });
 
@@ -67,6 +68,7 @@ void main() {
         );
     expect(reading.news, isEmpty);
     expect(reading.checkpoint.etag, '"vecchio"');
+    expect(reading.onlyChanges, isTrue);
   });
 
   group('Google News', () {
@@ -160,6 +162,7 @@ void main() {
         '2000',
       ]);
       expect(reading.news, hasLength(3));
+      expect(reading.onlyChanges, isTrue);
       final query = requests.first.queryParameters;
       expect(query['resultsPerPage'], '1000');
       // An hour before: the clock of the phone may be ahead.

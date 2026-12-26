@@ -25,16 +25,19 @@ void closeForm(BuildContext context) {
   }
 }
 
-/// Asks [question] and returns whether the user chose [action].
+/// Asks [question], with some [details] if needed, and returns whether the user
+/// chose [action].
 Future<bool> confirm(
   BuildContext context, {
   required String question,
+  String? details,
   required String action,
 }) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(question),
+        content: details == null ? null : Text(details),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

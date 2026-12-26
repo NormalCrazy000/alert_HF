@@ -1,4 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
+
+/// The name of the database file.
+const databaseName = 'alert_hf.db';
 
 /// The SQL statements that build the database, one list per version.
 ///
@@ -96,25 +102,152 @@ const migrations = [
     // SourceProblem, a space and its detail, to be shown in any language.
     'UPDATE sources SET error = NULL',
   ],
+  [
+    // since is when a filter or a source started to be used as it is: older news
+    // was already there. What is on the phone starts now.
+    'ALTER TABLE filters ADD COLUMN since INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE sources ADD COLUMN since INTEGER NOT NULL DEFAULT 0',
+    "UPDATE filters SET since = strftime('%s', 'now') * 1000",
+    "UPDATE sources SET since = strftime('%s', 'now') * 1000",
+    // last_check is the last attempt. checkpoint, etag and last_modified are
+    // where the next one continues from. failing is for how long the source has
+    // been failing, in milliseconds, up to last_failure.
+    'ALTER TABLE sources ADD COLUMN last_check INTEGER',
+    'ALTER TABLE sources ADD COLUMN checkpoint INTEGER',
+    'ALTER TABLE sources ADD COLUMN etag TEXT',
+    'ALTER TABLE sources ADD COLUMN last_modified TEXT',
+    'ALTER TABLE sources ADD COLUMN failing INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE sources ADD COLUMN last_failure INTEGER',
+    'ALTER TABLE sources ADD COLUMN reported INTEGER NOT NULL DEFAULT 0',
+    // The filters that have already been checked on a source, at least once.
+    '''
+    CREATE TABLE watches (
+      filter_id INTEGER NOT NULL REFERENCES filters (id) ON DELETE CASCADE,
+      source_id INTEGER NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
+      PRIMARY KEY (filter_id, source_id)
+    )
+    ''',
+    // source_key is not a reference, as alerts outlive their source. folded is
+    // the text to search in, without case and accents. cves is a JSON list.
+    // notice is empty if there is nothing to tell the user. updated is when the
+    // alert was found or changed, last_seen when the source last had it.
+    '''
+    CREATE TABLE alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_key TEXT NOT NULL,
+      news_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      text TEXT NOT NULL,
+      severity TEXT,
+      exploited INTEGER NOT NULL,
+      link TEXT,
+      date INTEGER,
+      cves TEXT NOT NULL,
+      folded TEXT NOT NULL,
+      state TEXT NOT NULL,
+      muted INTEGER NOT NULL DEFAULT 0,
+      hidden INTEGER NOT NULL,
+      notice TEXT,
+      updated INTEGER NOT NULL,
+      last_seen INTEGER NOT NULL,
+      UNIQUE (source_key, news_id)
+    )
+    ''',
+    // The name stays here too, for when the filter is deleted.
+    '''
+    CREATE TABLE alert_filters (
+      alert_id INTEGER NOT NULL REFERENCES alerts (id) ON DELETE CASCADE,
+      filter_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      PRIMARY KEY (alert_id, filter_id)
+    )
+    ''',
+    // What the alerts said before each change, found at the time in until.
+    '''
+    CREATE TABLE alert_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      alert_id INTEGER NOT NULL REFERENCES alerts (id) ON DELETE CASCADE,
+      until INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      text TEXT NOT NULL,
+      severity TEXT,
+      exploited INTEGER NOT NULL
+    )
+    ''',
+    'CREATE INDEX alert_changes_alert ON alert_changes (alert_id)',
+    'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  ],
 ];
 
 /// Opens the database at [path], creating or updating it as needed.
+///
+/// The app and its service, on two isolates, both open it: sqflite gives them the
+/// same connection, where the transactions of one wait for those of the other.
+/// So neither must ever close it. Only if they open it in the same instant they
+/// get one each: then a writing can fail because the other is writing.
+///
+/// Who [isAlone] undoes the transaction that it finds open, if any: see
+/// [undoAbandoned].
 ///
 /// Tests pass their own [steps] in place of [migrations].
 Future<Database> openAppDatabase(
   DatabaseFactory factory,
   String path, {
   List<List<String>> steps = migrations,
+  bool isAlone = false,
 }) => factory.openDatabase(
   path,
   options: OpenDatabaseOptions(
     version: steps.length,
+    // By default, in debug, opening it undoes what the other is writing.
+    rollbackActiveTransactionOnOpen: isAlone,
     // SQLite ignores REFERENCES unless asked at each opening.
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) => _migrate(db, steps),
     onUpgrade: (db, from, to) => _migrate(db, steps.skip(from)),
   ),
 );
+
+/// Waits for the [answer] of the database, however long it takes. Each time
+/// [patience], much longer than any writing, goes by without it, does [undo].
+Future<T> untilAnswered<T>(
+  Future<T> answer, {
+  Duration patience = const Duration(minutes: 1),
+  Future<void> Function() undo = undoAbandoned,
+}) async {
+  while (true) {
+    try {
+      return await answer.timeout(patience);
+    } on TimeoutException {
+      await undo();
+    }
+  }
+}
+
+/// Undoes the transaction open in the database, if any.
+///
+/// Android can throw away the screens of the app in the middle of a writing, and
+/// keep the connection: nobody will end that transaction, and the service would
+/// wait for it forever.
+///
+/// It speaks to sqflite as sqflite itself does when it opens a database in that
+/// state. A normal opening can't be used: here the database is open already.
+Future<void> undoAbandoned() async {
+  const channel = MethodChannel('com.tekartik.sqflite');
+  final folder = await channel.invokeMethod<String>('getDatabasesPath');
+  final open = (await channel.invokeMapMethod<String, Object?>('openDatabase', {
+    'path': '$folder/$databaseName',
+    'singleInstance': true,
+  }))!;
+  if (open['recoveredInTransaction'] != true) return;
+  await channel.invokeMethod<void>('execute', {
+    'id': open['id'],
+    'sql': 'ROLLBACK',
+    // Whoever started it.
+    'transactionId': -1,
+    'inTransaction': false,
+  });
+}
 
 /// Runs [steps] in order. sqflite wraps them in a transaction, so a failure
 /// leaves the database as it was.

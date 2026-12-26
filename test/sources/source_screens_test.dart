@@ -2,7 +2,6 @@ import 'package:alert_hf/data/database.dart';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_store.dart';
 import 'package:alert_hf/l10n/app_localizations.dart';
-import 'package:alert_hf/main.dart';
 import 'package:alert_hf/sources/news.dart';
 import 'package:alert_hf/sources/source.dart';
 import 'package:alert_hf/sources/source_store.dart';
@@ -11,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../fake_reader.dart';
+import '../test_app.dart';
 
 void main() {
   // In both languages: a text checked here but written in the code would show up
@@ -55,9 +55,7 @@ void _tests(AppLocalizations texts) {
     // Tall enough for the whole list.
     tester.view.physicalSize = const Size(1200, 5000);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      AlertHfApp(filters: filters, sources: store, reader: reader),
-    );
+    await tester.pumpWidget(testApp(db, reader: reader));
     await tester.pumpAndSettle();
     await tap(tester, find.text(texts.sources));
   }

@@ -153,4 +153,65 @@ void main() {
       expect(await stored(), before);
     });
   });
+
+  group('a filter starts over', () {
+    /// Whether it does when [change] is saved in place of a filter that was
+    /// made long ago.
+    Future<bool> startsOver(
+      Filter Function(int id) change, {
+      bool active = true,
+    }) async {
+      await store.save(
+        Filter(name: 'A', keywords: ['a'], active: active, sources: {'nvd'}),
+      );
+      await db.update('filters', {'since': 0});
+      await store.save(change((await store.all()).single.id!));
+      return (await store.all()).single.since!.year > 2000;
+    }
+
+    test('when it looks for something else', () async {
+      expect(
+        await startsOver(
+          (id) => Filter(id: id, name: 'A', keywords: ['b'], sources: {'nvd'}),
+        ),
+        isTrue,
+      );
+    });
+
+    test('when it looks elsewhere', () async {
+      expect(
+        await startsOver((id) => Filter(id: id, name: 'A', keywords: ['a'])),
+        isTrue,
+      );
+    });
+
+    test('when it is switched on', () async {
+      expect(
+        await startsOver(
+          (id) => Filter(id: id, name: 'A', keywords: ['a'], sources: {'nvd'}),
+          active: false,
+        ),
+        isTrue,
+      );
+      await db.update('filters', {'since': 0, 'active': 0});
+      final id = (await store.all()).single.id!;
+      await store.setActive(id, true);
+      expect((await store.all()).single.since!.year, greaterThan(2000));
+    });
+
+    test('but not with a new name alone, or if nothing changes', () async {
+      expect(
+        await startsOver(
+          (id) => Filter(id: id, name: 'B', keywords: ['a'], sources: {'nvd'}),
+        ),
+        isFalse,
+      );
+      final id = (await store.all()).single.id!;
+      await store.setActive(id, true);
+      await store.import([
+        Filter(name: 'b', keywords: ['a'], sources: {'nvd'}),
+      ], replaceAll: false);
+      expect((await store.all()).single.since!.year, lessThan(2000));
+    });
+  });
 }

@@ -1,5 +1,6 @@
 import '../invalid_data.dart';
 import 'news.dart';
+import 'source_reader.dart';
 
 /// How the answers of a source are asked for and read.
 ///
@@ -21,7 +22,8 @@ enum SourceKind {
   googleNews,
 }
 
-/// How often a source is checked unless it has its own interval, in seconds.
+/// How often a source is checked unless it has its own interval, in seconds. The
+/// user can change it in the settings.
 const defaultInterval = 300;
 
 /// The shortest interval allowed, in seconds.
@@ -41,6 +43,9 @@ class Source {
     this.isDefault = false,
     this.lastSuccess,
     this.error,
+    this.since,
+    this.lastCheck,
+    this.checkpoint,
   });
 
   /// Creates a feed added by the user.
@@ -99,7 +104,7 @@ class Source {
   /// Whether it is in use.
   final bool active;
 
-  /// How often to check it, in seconds, or null for [defaultInterval].
+  /// How often to check it, in seconds, or null for the general one.
   final int? interval;
 
   /// Whether it came with the app: such a source can't be deleted.
@@ -110,4 +115,26 @@ class Source {
 
   /// Why the last reading failed, or null if it didn't.
   final SourceException? error;
+
+  /// When it started to be used, in UTC, or null if it was never saved. News
+  /// from before was already there.
+  final DateTime? since;
+
+  /// When the last check of the app started, failed ones included, in UTC.
+  final DateTime? lastCheck;
+
+  /// Where the next check continues from, or null to read it all.
+  final Checkpoint? checkpoint;
+
+  /// How often it is checked, given the [general] interval in seconds.
+  Duration every(int general) => Duration(seconds: interval ?? general);
+
+  /// Whether at the time [now] it has to be checked again.
+  bool isDue(DateTime now, int general) {
+    final last = lastCheck;
+    // With the clock moved back the last check is in the future.
+    return last == null ||
+        last.isAfter(now) ||
+        now.difference(last) >= every(general);
+  }
 }

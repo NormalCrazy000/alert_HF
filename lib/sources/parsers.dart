@@ -139,6 +139,8 @@ List<News> _parseKev(Map json) => [
           '${item['shortDescription']}',
       link: _nvdPage(item['cveID'] as String),
       date: _parseDate(item['dateAdded'] as String),
+      // It is what the catalog is about.
+      exploited: true,
       cves: [item['cveID'] as String],
     ),
 ];
@@ -166,6 +168,8 @@ News _parseCve(Map cve) {
     link: _nvdPage(id),
     date: _parseDate(cve['published'] as String),
     severity: _highestSeverity(cve['metrics'] as Map? ?? const {}),
+    // The day it entered the catalog of CISA, only for those in there.
+    exploited: cve['cisaExploitAdd'] != null,
     cves: [id],
   );
 }

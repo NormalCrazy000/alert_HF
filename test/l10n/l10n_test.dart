@@ -2,18 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:alert_hf/data/database.dart';
-import 'package:alert_hf/filters/filter_store.dart';
 import 'package:alert_hf/invalid_data.dart';
 import 'package:alert_hf/l10n/app_localizations.dart';
 import 'package:alert_hf/l10n/texts.dart';
-import 'package:alert_hf/main.dart';
 import 'package:alert_hf/sources/news.dart';
-import 'package:alert_hf/sources/source_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../fake_reader.dart';
+import '../test_app.dart';
 
 void main() {
   /// The texts in the file of [language], without the notes about them.
@@ -64,12 +61,12 @@ void main() {
   });
 
   for (final (phone, title) in [
-    ([const Locale('it', 'IT')], 'Filtri'),
-    ([const Locale('it', 'CH')], 'Filtri'),
-    ([const Locale('en', 'GB')], 'Filters'),
-    ([const Locale('de', 'DE')], 'Filters'),
+    ([const Locale('it', 'IT')], 'Avvisi'),
+    ([const Locale('it', 'CH')], 'Avvisi'),
+    ([const Locale('en', 'GB')], 'Alerts'),
+    ([const Locale('de', 'DE')], 'Alerts'),
     // Only the first language counts: the others are what the user also knows.
-    ([const Locale('de', 'DE'), const Locale('it', 'IT')], 'Filters'),
+    ([const Locale('de', 'DE'), const Locale('it', 'IT')], 'Alerts'),
   ]) {
     testWidgets('a phone in $phone shows $title', (tester) async {
       final db = await openAppDatabase(
@@ -79,19 +76,13 @@ void main() {
       addTearDown(db.close);
       tester.platformDispatcher.localesTestValue = phone;
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await tester.pumpWidget(
-        AlertHfApp(
-          filters: FilterStore(db),
-          sources: SourceStore(db),
-          reader: FakeReader(),
-        ),
-      );
+      await tester.pumpWidget(testApp(db));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, title), findsOneWidget);
 
       // The language of the phone can change while the app is open.
       tester.platformDispatcher.localesTestValue = [
-        Locale(title == 'Filtri' ? 'en' : 'it'),
+        Locale(title == 'Avvisi' ? 'en' : 'it'),
       ];
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, title), findsNothing);

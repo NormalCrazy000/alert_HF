@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../invalid_data.dart';
 import 'text_match.dart';
 
@@ -21,6 +23,7 @@ class Filter {
     Iterable<String> excluded = const [],
     this.minSeverity,
     this.sources,
+    this.since,
   }) : name = _tidy(name),
        keywords = _tidyWords(keywords),
        excluded = _tidyWords(excluded) {
@@ -55,6 +58,10 @@ class Filter {
   /// spreading to sources the user left out.
   final Set<String>? sources;
 
+  /// When it started to look for what it looks for, in UTC, or null if it was
+  /// never saved. News from before was already there.
+  final DateTime? since;
+
   late final _keywordsPattern = wholeWords(keywords);
   late final _excludedPattern = wholeWords(excluded);
 
@@ -75,6 +82,16 @@ class Filter {
     final folded = foldText(text);
     return _keywordsPattern.hasMatch(folded) &&
         !_excludedPattern.hasMatch(folded);
+  }
+
+  /// Whether it finds the same news as [other], active or not.
+  bool findsSameAs(Filter other) {
+    String search(Filter filter) => jsonEncode(
+      filter.toJson()
+        ..remove('name')
+        ..remove('active'),
+    );
+    return search(this) == search(other);
   }
 
   /// The filter as written in exported files. The id only makes sense on this

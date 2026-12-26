@@ -4,6 +4,7 @@ import '../filters/filter_store.dart';
 import '../forms.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/texts.dart';
+import '../settings/settings_store.dart';
 import 'source.dart';
 import 'source_edit_screen.dart';
 import 'source_reader.dart';
@@ -16,6 +17,7 @@ class SourceListScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.filters,
+    required this.settings,
     required this.reader,
   });
 
@@ -24,6 +26,9 @@ class SourceListScreen extends StatefulWidget {
 
   /// Where the filters are, to try the sources that need them.
   final FilterStore filters;
+
+  /// Where the general interval is.
+  final SettingsStore settings;
 
   /// What reads a source when the user tries it.
   final SourceReader reader;
@@ -50,6 +55,8 @@ class _SourceListScreenState extends State<SourceListScreen> {
 
   /// Opens [source], or a new one, and shows the result once closed.
   Future<void> _edit([Source? source]) async {
+    final interval = await widget.settings.interval();
+    if (!mounted) return;
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -57,6 +64,7 @@ class _SourceListScreenState extends State<SourceListScreen> {
           store: widget.store,
           filters: widget.filters,
           reader: widget.reader,
+          generalInterval: interval,
           source: source,
         ),
       ),

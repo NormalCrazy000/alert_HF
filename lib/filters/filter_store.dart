@@ -15,9 +15,12 @@ class FilterStore {
   final Database _db;
 
   /// Returns every filter, sorted by name.
-  Future<List<Filter>> all() async {
-    final rows = await _db.query('filters', orderBy: 'name_key');
-    final links = await _db.rawQuery(
+  Future<List<Filter>> all() => _readAll(_db);
+
+  /// Does the work of [all] on [db], which can be a transaction.
+  Future<List<Filter>> _readAll(DatabaseExecutor db) async {
+    final rows = await db.query('filters', orderBy: 'name_key');
+    final links = await db.rawQuery(
       'SELECT filter_id, key FROM filter_sources '
       'JOIN sources ON sources.id = source_id',
     );
@@ -35,9 +38,16 @@ class FilterStore {
   /// Throws a [DuplicateNameException] if another filter has its name.
   Future<void> save(Filter filter) async {
     try {
-      final batch = _db.batch();
-      _write(batch, filter, filter.id);
-      await batch.commit(noResult: true);
+      await _db.transaction((txn) async {
+        final stored = await _readAll(txn);
+        final batch = txn.batch();
+        _write(
+          batch,
+          filter,
+          stored.where((other) => other.id == filter.id).firstOrNull,
+        );
+        await batch.commit(noResult: true);
+      });
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) throw DuplicateNameException();
       rethrow;
@@ -45,12 +55,17 @@ class FilterStore {
   }
 
   /// Switches the filter with this [id] on or off.
-  Future<void> setActive(int id, bool active) => _db.update(
-    'filters',
-    {'active': active ? 1 : 0},
-    where: 'id = ?',
-    whereArgs: [id],
-  );
+  Future<void> setActive(int id, bool active) async {
+    final batch = _db.batch();
+    if (active) _startOver(batch, 'id = ? AND active = 0', id);
+    batch.update(
+      'filters',
+      {'active': active ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await batch.commit(noResult: true);
+  }
 
   /// Deletes the filter with this [id].
   Future<void> delete(int id) =>
@@ -65,16 +80,17 @@ class FilterStore {
     List<Filter> filters, {
     required bool replaceAll,
   }) => _db.transaction((txn) async {
-    final rows = await txn.query('filters', columns: ['id', 'name_key']);
-    final idsToReplace = {for (final row in rows) row['name_key']: row['id']};
+    final toReplace = {
+      for (final filter in await _readAll(txn)) filter.nameKey: filter,
+    };
     final batch = txn.batch();
     for (final filter in filters) {
       // Not "ON CONFLICT DO UPDATE": the SQLite of Android 8 lacks it.
-      _write(batch, filter, idsToReplace.remove(filter.nameKey) as int?);
+      _write(batch, filter, toReplace.remove(filter.nameKey));
     }
     if (replaceAll) {
-      for (final id in idsToReplace.values) {
-        batch.delete('filters', where: 'id = ?', whereArgs: [id]);
+      for (final filter in toReplace.values) {
+        batch.delete('filters', where: 'id = ?', whereArgs: [filter.id]);
       }
     }
     await batch.commit(noResult: true);
@@ -84,12 +100,43 @@ class FilterStore {
   });
 }
 
+/// Adds to [batch] what makes the filter with this [id] start now, if it fits
+/// [where]: the news already there will not count as new.
+void _startOver(Batch batch, String where, int id) {
+  batch.rawDelete(
+    'DELETE FROM watches WHERE filter_id IN '
+    '(SELECT id FROM filters WHERE $where)',
+    [id],
+  );
+  batch.update(
+    'filters',
+    {'since': DateTime.now().millisecondsSinceEpoch},
+    where: where,
+    whereArgs: [id],
+  );
+}
+
 /// Adds to [batch] the writing of [filter] and of its sources, in place of the
-/// one with this [id] if there is one. Unknown sources are skipped.
-void _write(Batch batch, Filter filter, int? id) {
-  if (id == null) {
-    batch.insert('filters', _toRow(filter));
+/// [stored] one if there is one. Unknown sources are skipped.
+void _write(Batch batch, Filter filter, Filter? stored) {
+  final id = stored?.id;
+  if (stored == null || id == null) {
+    batch.insert('filters', {
+      ..._toRow(filter),
+      'since': DateTime.now().millisecondsSinceEpoch,
+    });
   } else {
+    // Not for a new name alone: what came out since the last check would pass
+    // for already seen.
+    if (!filter.findsSameAs(stored) || filter.active && !stored.active) {
+      _startOver(batch, 'id = ?', id);
+    }
+    batch.update(
+      'alert_filters',
+      {'name': filter.name},
+      where: 'filter_id = ?',
+      whereArgs: [id],
+    );
     batch.update('filters', _toRow(filter), where: 'id = ?', whereArgs: [id]);
     batch.delete('filter_sources', where: 'filter_id = ?', whereArgs: [id]);
   }
@@ -125,5 +172,9 @@ Filter _fromRow(Map<String, Object?> row, Set<String> sources) {
     excluded: (jsonDecode(row['excluded'] as String) as List).cast(),
     minSeverity: severity == null ? null : Severity.values.byName(severity),
     sources: row['all_sources'] == 1 ? null : sources,
+    since: DateTime.fromMillisecondsSinceEpoch(
+      row['since'] as int,
+      isUtc: true,
+    ),
   );
 }

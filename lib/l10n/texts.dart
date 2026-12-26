@@ -1,3 +1,5 @@
+import '../alerts/alert.dart';
+import '../alerts/checker.dart';
 import '../filters/filter.dart';
 import '../invalid_data.dart';
 import '../sources/news.dart';
@@ -12,6 +14,24 @@ extension Texts on AppLocalizations {
     Severity.medium => severityMedium,
     Severity.high => severityHigh,
     Severity.critical => severityCritical,
+  };
+
+  /// The name of [state].
+  String state(AlertState state) => switch (state) {
+    AlertState.unseen => stateNew,
+    AlertState.seen => stateSeen,
+    AlertState.resolved => stateResolved,
+  };
+
+  /// How a check asked by the user went. The [result] is null if it broke.
+  String checkResult(CheckResult? result) => switch (result) {
+    null => unexpectedError,
+    (offline: true, checked: _, failed: _, found: _, changed: _) => noNetwork,
+    (checked: 0, offline: _, failed: _, found: _, changed: _) => nothingToCheck,
+    (failed: 0, offline: _, checked: _, :final found, :final changed) =>
+      checkDone(found, changed),
+    (:final failed, offline: _, checked: _, :final found, :final changed) =>
+      '${checkDone(found, changed)} ${failingSources(failed)}',
   };
 
   /// What is wrong in data typed by the user or in a file.
