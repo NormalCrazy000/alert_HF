@@ -27,6 +27,7 @@ void main() {
       keywords: ['nexi', 'data breach'],
       excluded: ['calcio'],
       minSeverity: Severity.medium,
+      sources: {'nvd', 'cert-agid'},
     );
     await store.save(filter);
     final read = (await store.all()).single;
@@ -57,6 +58,17 @@ void main() {
 
     await store.delete(filter.id!);
     expect(await store.all(), isEmpty);
+  });
+
+  test('changes the sources of a filter', () async {
+    await store.save(Filter(name: 'A', keywords: ['a'], sources: {'nvd'}));
+    final id = (await store.all()).single.id;
+    await store.save(
+      Filter(id: id, name: 'B', keywords: ['a'], sources: {'hibp'}),
+    );
+    expect((await store.all()).single.sources, {'hibp'});
+    await store.save(Filter(id: id, name: 'B', keywords: ['a']));
+    expect((await store.all()).single.sources, isNull);
   });
 
   test('refuses a name already taken, changing nothing', () async {
@@ -101,6 +113,23 @@ void main() {
       });
       // Later features link to the id, so an updated filter must keep it.
       expect((await store.all()).first.id, nexiId);
+    });
+
+    test('ignores unknown sources and reports them', () async {
+      final unknown = await store.import([
+        Filter(
+          name: 'Nexi',
+          keywords: ['a'],
+          sources: {'nvd', 'https://example.org/x'},
+        ),
+        Filter(name: 'Altro', keywords: ['a'], sources: {'boh'}),
+      ], replaceAll: false);
+      expect(unknown, {'https://example.org/x', 'boh'});
+      final byName = {for (final f in await store.all()) f.name: f.sources};
+      expect(byName['Nexi'], {'nvd'});
+      // Not null: the filter must not end up on every source.
+      expect(byName['Altro'], isEmpty);
+      expect(byName['Ubuntu'], isNull);
     });
 
     test('replacing leaves only what is in the file', () async {

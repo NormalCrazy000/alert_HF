@@ -2,16 +2,28 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../forms.dart';
+import '../sources/source.dart';
+import '../sources/source_list_screen.dart';
+import '../sources/source_store.dart';
 import 'filter.dart';
 import 'filter_store.dart';
 
 /// The form to create a filter, or to change or delete an existing one.
 class FilterEditScreen extends StatefulWidget {
   /// Creates the form for [filter], or for a new one if it is null.
-  const FilterEditScreen({super.key, required this.store, this.filter});
+  const FilterEditScreen({
+    super.key,
+    required this.store,
+    required this.sources,
+    this.filter,
+  });
 
   /// Where the filter is saved.
   final FilterStore store;
+
+  /// Where the sources to choose from are.
+  final SourceStore sources;
 
   /// The filter to change.
   final Filter? filter;
@@ -33,6 +45,13 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
   late bool _active = widget.filter?.active ?? true;
   late Severity? _minSeverity = widget.filter?.minSeverity;
 
+  /// The sources to choose from: none until they are read.
+  List<Source> _sources = const [];
+  late bool _allSources = widget.filter?.sources == null;
+
+  /// The keys of the chosen sources. They count only without [_allSources].
+  late final Set<String> _chosen = {...?widget.filter?.sources};
+
   /// The name refused by the last save because another filter has it.
   String? _takenName;
 
@@ -44,21 +63,16 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
     super.dispose();
   }
 
-  /// Returns why [create] fails, or null. The rules are only in [Filter]: each
-  /// field tries one with its own value and valid ones for the rest.
-  String? _errorOf(Filter Function() create) {
-    try {
-      create();
-      return null;
-    } on FormatException catch (e) {
-      return e.message;
-    }
+  @override
+  void initState() {
+    super.initState();
+    _loadSources();
   }
 
-  /// Closes the form, unless it is already closing: after a second tap or the
-  /// back button, another pop would close the list behind it.
-  void _close() {
-    if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
+  /// Reads the sources to choose from.
+  Future<void> _loadSources() async {
+    final sources = await widget.sources.all();
+    if (mounted) setState(() => _sources = sources);
   }
 
   /// Saves the filter and closes the form. If something is wrong, or the name is
@@ -74,6 +88,7 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
           keywords: LineSplitter.split(_keywords.text),
           excluded: LineSplitter.split(_excluded.text),
           minSeverity: _minSeverity,
+          sources: _allSources ? null : _chosen,
         ),
       );
     } on DuplicateNameException {
@@ -81,30 +96,63 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
       _form.currentState?.validate();
       return;
     }
-    _close();
+    if (mounted) closeForm(context);
   }
 
   /// Deletes the filter, after a confirmation, and closes the form.
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Eliminare "${widget.filter!.name}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annulla'),
+    final confirmed = await confirm(
+      context,
+      question: 'Eliminare "${widget.filter!.name}"?',
+      action: 'Elimina',
+    );
+    if (!confirmed) return;
+    await widget.store.delete(widget.filter!.id!);
+    if (mounted) closeForm(context);
+  }
+
+  /// The choice between every source and some of them.
+  Widget _sourceChoice() {
+    final sendsToGoogle = _sources.any(
+      (s) =>
+          s.kind == SourceKind.googleNews &&
+          s.active &&
+          (_allSources || _chosen.contains(s.key)),
+    );
+    return FormField<void>(
+      validator: (_) =>
+          _allSources || _chosen.isNotEmpty ? null : 'Scegli almeno una fonte.',
+      builder: (field) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tutte le fonti'),
+            value: _allSources,
+            onChanged: (value) => setState(() => _allSources = value),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Elimina'),
-          ),
+          if (field.errorText case final error?)
+            Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          if (!_allSources)
+            for (final source in _sources)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(source.name),
+                subtitle: source.active ? null : const Text('Spenta'),
+                value: _chosen.contains(source.key),
+                onChanged: (chosen) => setState(
+                  () => chosen!
+                      ? _chosen.add(source.key)
+                      : _chosen.remove(source.key),
+                ),
+              ),
+          if (sendsToGoogle) const Text(googleNotice),
         ],
       ),
     );
-    if (confirmed != true) return;
-    await widget.store.delete(widget.filter!.id!);
-    _close();
   }
 
   @override
@@ -133,7 +181,7 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
               decoration: const InputDecoration(labelText: 'Nome'),
               validator: (value) => value == _takenName
                   ? 'Esiste già un filtro con questo nome.'
-                  : _errorOf(() => Filter(name: value!, keywords: ['x'])),
+                  : errorOf(() => Filter(name: value!, keywords: ['x'])),
             ),
             TextFormField(
               controller: _keywords,
@@ -143,7 +191,7 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
               ),
               minLines: 2,
               maxLines: 6,
-              validator: (value) => _errorOf(
+              validator: (value) => errorOf(
                 () => Filter(name: 'x', keywords: LineSplitter.split(value!)),
               ),
             ),
@@ -156,7 +204,7 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
               ),
               minLines: 2,
               maxLines: 6,
-              validator: (value) => _errorOf(
+              validator: (value) => errorOf(
                 () => Filter(
                   name: 'x',
                   keywords: ['x'],
@@ -186,6 +234,7 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
               value: _active,
               onChanged: (value) => setState(() => _active = value),
             ),
+            _sourceChoice(),
           ],
         ),
       ),

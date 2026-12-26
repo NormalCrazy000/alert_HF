@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../sources/source_store.dart';
 import 'filter.dart';
 import 'filter_edit_screen.dart';
 import 'filter_file.dart';
@@ -9,10 +10,17 @@ import 'filter_store.dart';
 /// The list of filters, with export and import in the menu.
 class FilterListScreen extends StatefulWidget {
   /// Creates the list of the filters in [store].
-  const FilterListScreen({super.key, required this.store});
+  const FilterListScreen({
+    super.key,
+    required this.store,
+    required this.sources,
+  });
 
   /// Where the filters are.
   final FilterStore store;
+
+  /// Where the sources are, to choose those of a filter.
+  final SourceStore sources;
 
   @override
   State<FilterListScreen> createState() => _FilterListScreenState();
@@ -39,7 +47,11 @@ class _FilterListScreenState extends State<FilterListScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => FilterEditScreen(store: widget.store, filter: filter),
+        builder: (_) => FilterEditScreen(
+          store: widget.store,
+          sources: widget.sources,
+          filter: filter,
+        ),
       ),
     );
     await _reload();
@@ -88,9 +100,13 @@ class _FilterListScreenState extends State<FilterListScreen> {
 
     final replaceAll = await _askHowToImport(filters.length);
     if (replaceAll == null) return;
-    await widget.store.import(filters, replaceAll: replaceAll);
+    final unknown = await widget.store.import(filters, replaceAll: replaceAll);
     await _reload();
-    _tell('Filtri importati: ${filters.length}.');
+    if (unknown.isEmpty) {
+      _tell('Filtri importati: ${filters.length}.');
+    } else {
+      await _showUnknownSources(unknown);
+    }
   }
 
   /// Returns the filters in a file chosen by the user, or null if the user
@@ -141,14 +157,28 @@ class _FilterListScreenState extends State<FilterListScreen> {
     );
   }
 
+  /// Tells which sources of the imported filters are not on this phone.
+  Future<void> _showUnknownSources(Set<String> unknown) => _explain(
+    'Filtri importati',
+    'Queste fonti non ci sono su questo telefono e sono state ignorate:\n\n'
+        '${unknown.join('\n')}\n\n'
+        'Se vuoi usarle, aggiungile tra le fonti e sceglile nei filtri.',
+  );
+
   /// Tells why a file was not imported.
-  Future<void> _explainRefusal(String reason) async {
+  Future<void> _explainRefusal(String reason) => _explain(
+    'File non importato',
+    '$reason\n\nI tuoi filtri non sono cambiati.',
+  );
+
+  /// Shows a [message] until the user closes it.
+  Future<void> _explain(String title, String message) async {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('File non importato'),
-        content: Text('$reason\n\nI tuoi filtri non sono cambiati.'),
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(message)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -204,7 +234,9 @@ class _FilterListScreenState extends State<FilterListScreen> {
             ListTile(
               title: Text(filter.name),
               subtitle: Text(
-                filter.keywords.join(', '),
+                filter.sources?.isEmpty ?? false
+                    ? 'Nessuna fonte: scegline almeno una.'
+                    : filter.keywords.join(', '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

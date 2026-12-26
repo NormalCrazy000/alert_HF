@@ -5,11 +5,14 @@ import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_file.dart';
 import 'package:alert_hf/filters/filter_store.dart';
 import 'package:alert_hf/main.dart';
+import 'package:alert_hf/sources/source_store.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../fake_reader.dart';
 
 /// A picked file that lives in memory.
 final class _MemoryFile extends PlatformFile {
@@ -121,6 +124,17 @@ void main() {
   });
   tearDown(() => db.close());
 
+  /// The app on the test database, with [filters] in place of its store.
+  AlertHfApp app({FilterStore? filters}) => AlertHfApp(
+    key: UniqueKey(),
+    filters: filters ?? store,
+    sources: SourceStore(db),
+    reader: FakeReader(),
+  );
+
+  /// Matches the title of the list, not its button at the bottom.
+  final list = find.widgetWithText(AppBar, 'Filtri');
+
   /// Starts the app with [filters] already stored.
   Future<void> start(
     WidgetTester tester, [
@@ -129,7 +143,7 @@ void main() {
     for (final filter in filters) {
       await store.save(filter);
     }
-    await tester.pumpWidget(AlertHfApp(store: store));
+    await tester.pumpWidget(app());
     await tester.pumpAndSettle();
   }
 
@@ -179,6 +193,7 @@ void main() {
       'keywords': ['nexi', 'data breach'],
       'excluded': ['calcio'],
       'minSeverity': 'high',
+      'sources': null,
     });
   });
 
@@ -209,6 +224,31 @@ void main() {
     expect(await names(), ['Nexi SpA']);
   });
 
+  testWidgets('chooses the sources of a filter', (tester) async {
+    await start(tester, [nexi]);
+    await tapText(tester, 'Nexi');
+    // Google News is on, and the filter uses every source.
+    expect(find.textContaining('inviate a Google'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Tutte le fonti'));
+    await tapText(tester, 'Tutte le fonti');
+    expect(find.textContaining('inviate a Google'), findsNothing);
+    await tapText(tester, 'Salva');
+    expect(find.text('Scegli almeno una fonte.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('CERT-AGID'));
+    await tapText(tester, 'CERT-AGID');
+    await tapText(tester, 'Salva');
+    expect((await store.all()).single.sources, {'cert-agid'});
+  });
+
+  testWidgets('warns about a filter left without sources', (tester) async {
+    await start(tester, [
+      Filter(name: 'Nexi', keywords: ['nexi'], sources: {}),
+    ]);
+    expect(find.textContaining('Nessuna fonte'), findsOneWidget);
+  });
+
   testWidgets('switches a filter off from the list', (tester) async {
     await start(tester, [nexi]);
     await tester.tap(find.byType(Switch));
@@ -234,23 +274,19 @@ void main() {
 
   testWidgets('saving twice in a hurry closes only the form', (tester) async {
     await start(tester, [nexi]);
-    await tester.pumpWidget(
-      AlertHfApp(key: UniqueKey(), store: _SlowStore(db)),
-    );
+    await tester.pumpWidget(app(filters: _SlowStore(db)));
     await tester.pumpAndSettle();
     await tapText(tester, 'Nexi');
     await tester.tap(find.text('Salva'));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.text('Salva'));
     await tester.pumpAndSettle(_SlowStore.delay);
-    expect(find.text('Filtri'), findsOneWidget);
+    expect(list, findsOneWidget);
   });
 
   testWidgets('leaving while it deletes closes only the form', (tester) async {
     await start(tester, [nexi]);
-    await tester.pumpWidget(
-      AlertHfApp(key: UniqueKey(), store: _SlowStore(db)),
-    );
+    await tester.pumpWidget(app(filters: _SlowStore(db)));
     await tester.pumpAndSettle();
     await tapText(tester, 'Nexi');
     await tester.tap(find.byTooltip('Elimina'));
@@ -261,7 +297,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 20));
     await tester.pumpAndSettle(_SlowStore.delay);
-    expect(find.text('Filtri'), findsOneWidget);
+    expect(list, findsOneWidget);
   });
 
   testWidgets('exports every filter', (tester) async {
@@ -308,6 +344,21 @@ void main() {
       await menu(tester, 'Importa');
       await tapText(tester, 'Sostituisci tutto');
       expect(await names(), ['Unieuro']);
+    });
+
+    testWidgets('names the unknown sources', (tester) async {
+      picker.toPick = encodeFilters([
+        Filter(
+          name: 'Unieuro',
+          keywords: ['unieuro'],
+          sources: {'nvd', 'https://example.org/feed'},
+        ),
+      ]);
+      await start(tester);
+      await menu(tester, 'Importa');
+      await tapText(tester, 'Unisci');
+      expect(find.textContaining('https://example.org/feed'), findsOneWidget);
+      expect((await store.all()).single.sources, {'nvd'});
     });
 
     testWidgets('does nothing when cancelled', (tester) async {

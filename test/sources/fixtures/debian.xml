@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel rdf:about="https://www.debian.org/security/dsa.rdf">
+<title>Debian Security</title>
+<link>https://www.debian.org/security/dsa.rdf</link>
+<dc:date>2026-12-24T15:24:27Z</dc:date>
+<description>Debian Security Advisories</description>
+<items>
+<rdf:Seq>
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00656.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00655.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00654.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00653.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00652.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00651.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00650.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00649.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00648.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00647.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00646.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00645.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00644.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00643.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00642.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00641.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00640.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00639.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00638.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00637.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00636.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00635.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00634.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00633.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00632.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00631.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00630.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00629.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00628.html" />
+<rdf:li rdf:resource="https://lists.debian.org/debian-security-announce/2026/msg00627.html" />
+</rdf:Seq>
+</items>
+</channel>
+<item rdf:about="https://lists.debian.org/debian-security-announce/2026/msg00656.html">
+<title>DSA-6732-1 haproxy - security update</title>
+<link>https://lists.debian.org/debian-security-announce/2026/msg00656.html</link>
+<dc:date>2026-12-24</dc:date>
+<description>&lt;a href=&quot;https://security-tracker.debian.org/tracker/DSA-6732-1&quot;&gt;https://security-tracker.debian.org/tracker/DSA-6732-1&lt;/a&gt;</description>
+</item>
+<item rdf:about="https://lists.debian.org/debian-security-announce/2026/msg00655.html">
+<title>DSA-6731-1 spip - security update</title>
+<link>https://lists.debian.org/debian-security-announce/2026/msg00655.html</link>
+<dc:date>2026-12-23</dc:date>
+<description>&lt;a href=&quot;https://security-tracker.debian.org/tracker/DSA-6731-1&quot;&gt;https://security-tracker.debian.org/tracker/DSA-6731-1&lt;/a&gt;</description>
+</item>
+
+</rdf:RDF>

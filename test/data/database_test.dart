@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:alert_hf/data/database.dart';
+import 'package:alert_hf/filters/filter_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -29,6 +30,27 @@ void main() {
 
     db = await openAppDatabase(databaseFactoryFfi, path);
     expect(await db.query('filters'), hasLength(1));
+    await db.close();
+  });
+
+  test('filters made before the sources existed use them all', () async {
+    var db = await openAppDatabase(
+      databaseFactoryFfi,
+      path,
+      steps: migrations.take(1).toList(),
+    );
+    await db.insert('filters', {
+      'name': 'Nexi',
+      'name_key': 'nexi',
+      'active': 1,
+      'keywords': '["nexi"]',
+      'excluded': '[]',
+    });
+    await db.close();
+
+    db = await openAppDatabase(databaseFactoryFfi, path);
+    final filter = (await FilterStore(db).all()).single;
+    expect((filter.name, filter.sources), ('Nexi', null));
     await db.close();
   });
 

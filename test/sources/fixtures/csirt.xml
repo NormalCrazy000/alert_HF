@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>RSS Csirt Italia</title>
+    <link>https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192</link>
+    <description />
+    <pubDate>Sat, 26 Dec 2026 00:39:07 GMT</pubDate>
+    <dc:date>2026-12-26T00:39:07Z</dc:date>
+    <item>
+      <title>Risolte vulnerabilità in ServiceNow AI Platform</title>
+      <link>https://www.acn.gov.it/portale/w/risolte-vulnerabilita-in-servicenow-ai-platform</link>
+      <description>Aggiornamenti di sicurezza risolvono tre vulnerabilità, di cui una con gravità "critica" e una con gravità "alta", in ServiceNow AI Platform, piattaforma di intelligenza artificiale e automazione di ServiceNow.</description>
+      <pubDate>Fri, 18 Dec 2026 13:29:09 GMT</pubDate>
+      <guid isPermaLink="false">https://www.acn.gov.it/portale/w/risolte-vulnerabilita-in-servicenow-ai-platform</guid>
+      
+      <dc:date>2026-12-18T13:29:09Z</dc:date>
+    </item>
+    <item>
+      <title>Risolte vulnerabilità in prodotti IBM</title>
+      <link>https://www.acn.gov.it/portale/w/risolte-vulnerabilita-in-prodotti-ibm-1</link>
+      <description>IBM ha rilasciato aggiornamenti di sicurezza per sanare numerose vulnerabilità, di cui 8 con gravità "critica" e 16 con gravità "alta", in Security Verify Access e Verify Identity Access, soluzioni per la gestione delle identità e il controllo degli accessi.</description>
+      <pubDate>Thu, 24 Dec 2026 10:47:24 GMT</pubDate>
+      <guid isPermaLink="false">https://www.acn.gov.it/portale/w/risolte-vulnerabilita-in-prodotti-ibm-1</guid>
+      
+      <dc:date>2026-12-24T10:47:24Z</dc:date>
+    </item>
+    
+  </channel>
+</rss>

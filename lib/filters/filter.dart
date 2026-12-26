@@ -29,6 +29,7 @@ class Filter {
     required Iterable<String> keywords,
     Iterable<String> excluded = const [],
     this.minSeverity,
+    this.sources,
   }) : name = _tidy(name),
        keywords = _tidyWords(keywords),
        excluded = _tidyWords(excluded) {
@@ -58,11 +59,19 @@ class Filter {
   /// The lowest severity of interest, or null for any.
   final Severity? minSeverity;
 
+  /// The keys of the sources to look in, or null for all of them. It is empty
+  /// if the chosen ones are gone: the filter then finds nothing, rather than
+  /// spreading to sources the user left out.
+  final Set<String>? sources;
+
   late final _keywordsPattern = wholeWords(keywords);
   late final _excludedPattern = wholeWords(excluded);
 
   /// The name as compared for uniqueness: "Nexi" and "NEXI" are the same.
   String get nameKey => foldText(name);
+
+  /// Whether to look in the source with this [key].
+  bool usesSource(String key) => sources?.contains(key) ?? true;
 
   /// Whether news with this [text] and [severity] is of interest.
   bool matches(String text, {Severity? severity}) {
@@ -85,6 +94,7 @@ class Filter {
     'keywords': keywords,
     'excluded': excluded,
     'minSeverity': minSeverity?.name,
+    'sources': sources?.toList()?..sort(),
   };
 }
 

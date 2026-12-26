@@ -1,7 +1,7 @@
 # alert-hf: Avvisi su vulnerabilità e attacchi
 
 App Android in Flutter che controlla fonti pubbliche di sicurezza e avvisa quando una notizia riguarda un nome che segui (Nexi, Unieuro, Ubuntu…).
-Ogni notizia viene notificata una volta sola, e di nuovo soltanto se cambia. Quattro punti, da costruire in ordine.
+Ogni notizia viene notificata una volta sola, e di nuovo soltanto se cambia. Cinque punti, da costruire in ordine.
 
 ## 1. filtri: Base dell'app e filtri
 
@@ -26,13 +26,35 @@ App Android installabile con la sezione Filtri: crea, modifica, attiva, elimina,
 - `.github/dependabot.yml`: ogni settimana propone gli aggiornamenti usciti da almeno 30 giorni; quelli di sicurezza arrivano subito.
 - Test su confronto delle parole, import/export e file non validi. README con compilazione e installazione.
 
-## 2. fonti: Fonti dati
+## 2. lingue: Interfaccia in italiano e inglese, documentazione in inglese
+
+L'app segue la lingua del telefono: italiano se è in italiano, inglese in tutti gli altri casi.
+Viene prima delle fonti, così le schermate successive nascono già in due lingue.
+
+### Decisions
+- App Flutter solo Android, senza server; dati in SQLite.
+- Traduzioni con lo strumento ufficiale di Flutter (`gen-l10n`) e un file ARB per lingua. Servono `flutter_localizations`, che fa parte di Flutter, e `intl` nella versione imposta da Flutter.
+- Nessun selettore dentro l'app. Da Android 13 la lingua si può scegliere per la singola app nelle impostazioni del telefono.
+- Vanno tradotti tutti i testi visibili, compresi gli errori dei campi, i motivi di rifiuto di un file importato e il nome proposto per l'esportazione.
+- Il formato del file esportato non cambia: un file creato in una lingua si importa anche nell'altra.
+- I dati dell'utente (nomi e parole dei filtri) e le notizie restano nella lingua originale.
+- Se un testo manca in una delle due lingue, i test falliscono.
+- README e altra documentazione in inglese, come i commenti nel codice. Questo piano resta in italiano.
+
+### Changes
+- `lib/l10n/`: file ARB in italiano e in inglese; `l10n.yaml` con la configurazione.
+- `lib/filters/`: il modello e il controllo dei file indicano quale errore c'è, e le schermate lo traducono. Oggi i messaggi in italiano sono scritti nel modello.
+- `lib/main.dart`: lingue supportate, con l'inglese per ogni altra lingua. `android/`: elenco delle lingue per le impostazioni di Android.
+- `README.md` tradotto in inglese.
+- Test delle schermate in entrambe le lingue, con un telefono in una terza lingua e sulla completezza delle traduzioni.
+
+## 3. fonti: Fonti dati
 
 Sezione Fonti con un elenco predefinito già pronto e la possibilità di aggiungere feed propri.
 Ogni fonte si può attivare, disattivare e provare subito, per vedere cosa restituisce.
 
 ### Decisions
-- App Flutter solo Android, in italiano, senza server; dati in SQLite.
+- App Flutter solo Android, in italiano e inglese, senza server; dati in SQLite.
 - Librerie: solo versioni uscite da almeno 30 giorni, senza vulnerabilità note, seguite da Dependabot e bloccate in `pubspec.lock`. Qui: `http` 1.6.0 e `xml` 7.0.1.
 - Predefinite attive, tutte provate il 25/12/2026, in formato RSS dove non indicato:
   - CSIRT Italia: `https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192`
@@ -63,13 +85,13 @@ Ogni fonte si può attivare, disattivare e provare subito, per vedere cosa resti
 - Schermate elenco, modifica e "Prova fonte"; scelta delle fonti nel filtro e nel file esportato.
 - Test dei lettori su risposte reali salvate, più risposte rotte, troppo grandi, lente o ostili: script nel testo, entità XML, file al posto del feed, reindirizzamenti vietati.
 
-## 3. storico: Controllo, storico e gestione avvisi
+## 4. storico: Controllo, storico e gestione avvisi
 
 Il pulsante "Controlla ora" confronta le fonti con i filtri e salva gli avvisi, distinguendo novità, modifiche e cose già viste.
 Dalla sezione Avvisi si leggono, si gestiscono e si vede cosa è cambiato.
 
 ### Decisions
-- App Flutter solo Android, in italiano, senza server; dati in SQLite.
+- App Flutter solo Android, in italiano e inglese, senza server; dati in SQLite.
 - Librerie: solo versioni uscite da almeno 30 giorni, senza vulnerabilità note, seguite da Dependabot e bloccate in `pubspec.lock`. Qui: `url_launcher` 6.3.2.
 - Un avviso per notizia, riconosciuta da fonte e id. Se corrisponde a più filtri resta un solo avviso, con i nomi di tutti.
 - Articoli diversi sullo stesso attacco sono avvisi separati, come scelto.
@@ -88,13 +110,13 @@ Dalla sezione Avvisi si leggono, si gestiscono e si vede cosa è cambiato.
 - Schermata Avvisi con ricerca e selezione per stato, filtro e fonte; dettaglio con testo prima e dopo, link alla fonte e pulsanti Visto, Risolto, Silenzia.
 - Test: secondo controllo identico senza novità, modifica, ritorno di una notizia, avviso silenziato, filtro nuovo, fonte in errore.
 
-## 4. notifiche: Controllo automatico e notifiche
+## 5. notifiche: Controllo automatico e notifiche
 
 Un servizio Android controlla le fonti ogni N secondi, anche ad app chiusa, e notifica solo novità e modifiche.
 Riparte da solo quando si riaccende il telefono.
 
 ### Decisions
-- App Flutter solo Android, in italiano, senza server; dati in SQLite.
+- App Flutter solo Android, in italiano e inglese, senza server; dati in SQLite.
 - Librerie: solo versioni uscite da almeno 30 giorni, senza vulnerabilità note, seguite da Dependabot e bloccate in `pubspec.lock`. Qui: `flutter_foreground_task` 11.0.3 e `flutter_local_notifications` 22.3.1.
 - Servizio in primo piano di tipo `specialUse`, perché `dataSync` da Android 15 si ferma dopo 6 ore al giorno. Android richiede una notifica fissa, che mostra l'ultimo controllo.
 - Intervallo generale di 300 secondi, minimo 60, con intervalli propri per fonte.

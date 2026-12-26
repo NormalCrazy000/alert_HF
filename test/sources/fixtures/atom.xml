@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xml:lang="en-US">
+  <id>tag:github.com,2008:https://github.com/flutter/flutter/releases</id>
+  <link type="text/html" rel="alternate" href="https://github.com/flutter/flutter/releases"/>
+  <link type="application/atom+xml" rel="self" href="https://github.com/flutter/flutter/releases.atom"/>
+  <title>Release notes from flutter</title>
+  <updated>2026-12-18T21:27:54Z</updated>
+  <entry>
+    <id>tag:github.com,2008:Repository/31792824/3.52.0-0.2.pre</id>
+    <updated>2026-12-18T21:27:54Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/flutter/flutter/releases/tag/3.52.0-0.2.pre"/>
+    <title>3.52.0-0.2.pre</title>
+    <content type="html">&lt;p&gt;[beta] [flutter_tools] Roll &lt;code&gt;dwds&lt;/code&gt;, &lt;code&gt;dds&lt;/code&gt;, &lt;code&gt;devtools_shared&lt;/code&gt;, and `ss…&lt;/p&gt;</content>
+    <author>
+      <name>bkonyi</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/24210656?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/31792824/3.50.4</id>
+    <updated>2026-12-18T23:50:26Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/flutter/flutter/releases/tag/3.50.4"/>
+    <title>Update CHANGELOG for Flutter 3.50.4 release (#199020)</title>
+    <content type="html">&lt;p&gt;If this change needs to override an active code freeze, provide a comment explaining why. The code freeze workflow can be overridden by code reviewers. See pinned issues for any active code freezes with guidance.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Note&lt;/strong&gt;: The Flutter team is currently trialing the use of &lt;a href=&quot;https://developers.google.com/gemini-code-assist/docs/review-github-code&quot; rel=&quot;nofollow&quot;&gt;Gemini Code Assist for GitHub&lt;/a&gt;. Comments from the &lt;code&gt;gemini-code-assist&lt;/code&gt; bot should not be taken as authoritative feedback from the Flutter team. If you find its comments useful you can update your code accordingly, but if you are unsure or disagree with the feedback, please feel free to wait for a Flutter team member&#39;s review for guidance on which automated comments should be addressed.&lt;/p&gt;</content>
+    <author>
+      <name>LongCatIsLooong</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/31859944?s=60&amp;v=4"/>
+  </entry>
+  
+</feed>
