@@ -8,8 +8,23 @@ class FakeReader implements SourceReader {
   /// What every source has.
   List<News> news = const [];
 
+  /// What the sources with these keys have, in place of [news].
+  final newsOf = <String, List<News>>{};
+
   /// What reading throws, if anything.
-  SourceException? error;
+  Exception? error;
+
+  /// What reading the sources with these keys throws.
+  final errorOf = <String, Exception>{};
+
+  /// When the reading happens.
+  DateTime time = DateTime.utc(2026);
+
+  /// Whether the sources only tell what changed.
+  bool onlyChanges = false;
+
+  /// If set, readings wait for it to end.
+  Future<void>? hold;
 
   /// What was asked in the last reading.
   ({Source source, List<Filter> filters, Checkpoint? from})? asked;
@@ -27,7 +42,12 @@ class FakeReader implements SourceReader {
     Checkpoint? from,
   }) async {
     asked = (source: source, filters: filters, from: from);
-    if (error != null) throw error!;
-    return (news: news, checkpoint: Checkpoint(time: DateTime.utc(2026)));
+    if (hold case final hold?) await hold;
+    if (errorOf[source.key] ?? error case final error?) throw error;
+    return (
+      news: newsOf[source.key] ?? news,
+      checkpoint: Checkpoint(time: time, etag: 'v1'),
+      onlyChanges: onlyChanges,
+    );
   }
 }

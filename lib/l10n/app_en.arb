@@ -237,5 +237,155 @@
   "sourceBadFormat": "The answer is not in the expected format.",
   "sourceNotFeed": "It is not an RSS, Atom or RDF feed.",
   "sourceUnreadable": "The answer can't be read.",
-  "sourceParsingTooSlow": "The answer takes too long to read."
+  "sourceParsingTooSlow": "The answer takes too long to read.",
+  "alerts": "Alerts",
+  "alert": "Alert",
+  "settings": "Settings",
+  "search": "Search",
+  "allStates": "All states",
+  "allFilters": "All filters",
+  "stateNew": "New",
+  "stateSeen": "Seen",
+  "stateResolved": "Resolved",
+  "muted": "Muted",
+  "noAlerts": "No alerts. Tap Check now, or turn on the automatic check in the settings.",
+  "noMatchingAlerts": "No alert matches your search.",
+  "checkNow": "Check now",
+  "checking": "Checking…",
+  "checkDone": "New alerts: {found}. Updated: {changed}.",
+  "@checkDone": {
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "changed": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingToCheck": "Nothing to check: at least one active filter with an active source is needed.",
+  "noNetwork": "No network: the check was not completed.",
+  "noNetworkWaiting": "No network: the check will start again by itself.",
+  "failingSources": "Sources with errors: {count}.",
+  "@failingSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noFailingSources": "No source has errors.",
+  "markSeen": "Seen",
+  "markResolved": "Resolved",
+  "mute": "Mute",
+  "unmute": "Unmute",
+  "openLink": "Open in the browser",
+  "openQuestion": "Open {site}?",
+  "@openQuestion": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "open": "Open",
+  "linkNotOpened": "The link can't be opened.",
+  "linkNotSafe": "The link of this news is not HTTPS: it can't be opened.",
+  "alertGone": "This alert is no longer there.",
+  "changes": "Changes",
+  "changedOn": "Changed on {time}",
+  "@changedOn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "before": "Before: {value}",
+  "@before": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "after": "After: {value}",
+  "@after": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "newsTitle": "Title",
+  "newsText": "Text",
+  "severityField": "Severity",
+  "unknownSeverity": "Not given",
+  "exploited": "Already exploited",
+  "yes": "Yes",
+  "no": "No",
+  "newAlert": "New: {filters}",
+  "@newAlert": {
+    "placeholders": {
+      "filters": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedAlert": "Updated: {filters}",
+  "@updatedAlert": {
+    "placeholders": {
+      "filters": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryTitle": "New or updated alerts: {count}",
+  "@summaryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "firstCheckTitle": "First check, alerts found: {count}",
+  "@firstCheckTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceFailing": "{name} has not been working for 24 hours",
+  "@sourceFailing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceTitle": "Alert HF is checking the sources",
+  "noCheckYet": "No check yet.",
+  "lastCheck": "Last check: {time}",
+  "@lastCheck": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "automaticCheck": "Automatic check",
+  "automaticCheckHelp": "Checks the sources even with the app closed, and notifies what is new or changed.",
+  "generalIntervalHelp": "For the sources without an interval of their own.",
+  "serviceNotStarted": "Android did not let the automatic check start.",
+  "serviceNotStopped": "The automatic check did not stop. Try again.",
+  "allow": "Allow",
+  "allowed": "Allowed",
+  "goOn": "Continue",
+  "notifications": "Notifications",
+  "notificationsQuestion": "Allow notifications?",
+  "notificationsReason": "Without them the app can't tell you when it finds something: you would have to open it.",
+  "battery": "Battery without restrictions",
+  "batteryQuestion": "Leave the app out of the battery saving?",
+  "batteryReason": "Otherwise, when the phone is not in use, Android can delay the checks, even by hours."
 }

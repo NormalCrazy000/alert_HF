@@ -6,14 +6,13 @@ import 'package:alert_hf/filters/filter_file.dart';
 import 'package:alert_hf/filters/filter_store.dart';
 import 'package:alert_hf/l10n/app_localizations.dart';
 import 'package:alert_hf/main.dart';
-import 'package:alert_hf/sources/source_store.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../fake_reader.dart';
+import '../test_app.dart';
 
 /// A picked file that lives in memory.
 final class _MemoryFile extends PlatformFile {
@@ -135,12 +134,14 @@ void _tests(AppLocalizations texts) {
   tearDown(() => db.close());
 
   /// The app on the test database, with [filters] in place of its store.
-  AlertHfApp app({FilterStore? filters}) => AlertHfApp(
-    key: UniqueKey(),
-    filters: filters ?? store,
-    sources: SourceStore(db),
-    reader: FakeReader(),
-  );
+  AlertHfApp app({FilterStore? filters}) =>
+      testApp(db, key: UniqueKey(), filters: filters ?? store);
+
+  /// Opens the filters: the app starts from the alerts.
+  Future<void> openFilters(WidgetTester tester) async {
+    await tester.tap(find.text(texts.filters));
+    await tester.pumpAndSettle();
+  }
 
   /// Matches the title of the list, not its button at the bottom.
   final list = find.widgetWithText(AppBar, texts.filters);
@@ -157,6 +158,7 @@ void _tests(AppLocalizations texts) {
     }
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
+    await openFilters(tester);
   }
 
   /// Taps the widget showing [text] and waits for the screen to settle.
@@ -285,6 +287,7 @@ void _tests(AppLocalizations texts) {
     await start(tester, [nexi]);
     await tester.pumpWidget(app(filters: _SlowStore(db)));
     await tester.pumpAndSettle();
+    await openFilters(tester);
     await tapText(tester, 'Nexi');
     await tester.tap(find.text(texts.save));
     await tester.pump(const Duration(milliseconds: 50));
@@ -297,6 +300,7 @@ void _tests(AppLocalizations texts) {
     await start(tester, [nexi]);
     await tester.pumpWidget(app(filters: _SlowStore(db)));
     await tester.pumpAndSettle();
+    await openFilters(tester);
     await tapText(tester, 'Nexi');
     await tester.tap(find.byTooltip(texts.delete));
     await tester.pumpAndSettle();

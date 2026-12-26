@@ -117,6 +117,7 @@ void main() {
       expect(news.text, startsWith('Quantum CatDV'));
       expect(news.cves, ['CVE-2026-156442']);
       expect(news.date, DateTime.utc(2026, 12, 23));
+      expect(news.exploited, isTrue);
       expect(
         news.link.toString(),
         'https://nvd.nist.gov/vuln/detail/CVE-2026-156442',
@@ -157,6 +158,19 @@ void main() {
     expect(news.severity, isNull);
     // NVD sends plain text: this is not a tag.
     expect(news.text, 'via <script>');
+  });
+
+  test('NVD says which CVEs are already exploited', () {
+    News cve(String fields) => parseResponse(
+      SourceKind.nvd,
+      utf8.encode(
+        '{"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2026-1", '
+        '"published": "2026-12-20T10:00:00.000", $fields '
+        '"descriptions": [{"lang": "en", "value": "x"}]}}]}',
+      ),
+    ).news.single;
+    expect(cve('').exploited, isFalse);
+    expect(cve('"cisaExploitAdd": "2026-12-21",').exploited, isTrue);
   });
 
   test('finds every CVE once, in upper case', () {

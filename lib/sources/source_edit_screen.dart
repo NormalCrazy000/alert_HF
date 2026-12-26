@@ -18,6 +18,7 @@ class SourceEditScreen extends StatefulWidget {
     required this.store,
     required this.filters,
     required this.reader,
+    required this.generalInterval,
     this.source,
   });
 
@@ -29,6 +30,9 @@ class SourceEditScreen extends StatefulWidget {
 
   /// What reads the source to try it.
   final SourceReader reader;
+
+  /// How often the sources without an interval are checked, in seconds.
+  final int generalInterval;
 
   /// The source to change.
   final Source? source;
@@ -184,7 +188,10 @@ class _SourceEditScreenState extends State<SourceEditScreen> {
                 controller: _interval,
                 decoration: InputDecoration(
                   labelText: texts.interval,
-                  helperText: texts.intervalHelp(minInterval, defaultInterval),
+                  helperText: texts.intervalHelp(
+                    minInterval,
+                    widget.generalInterval,
+                  ),
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: [

@@ -10,6 +10,7 @@ class News {
     this.link,
     this.date,
     this.severity,
+    this.exploited = false,
     this.cves = const [],
   });
 
@@ -30,6 +31,9 @@ class News {
 
   /// How serious it is, or null if the source doesn't say.
   final Severity? severity;
+
+  /// Whether the source says that attackers are already using it.
+  final bool exploited;
 
   /// The CVE codes it is about.
   final List<String> cves;
