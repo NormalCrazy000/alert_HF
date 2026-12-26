@@ -1,0 +1,4 @@
+# English is the template: it is also what a phone in any other language shows.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+nullable-getter: false

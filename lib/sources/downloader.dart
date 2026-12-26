@@ -53,7 +53,7 @@ class Downloader {
   }) async {
     final abort = Completer<void>();
     final timer = Timer(timeout, abort.complete);
-    const tooSlow = SourceException('La fonte non ha risposto in tempo.');
+    const tooSlow = SourceException(SourceProblem.tooSlow);
     try {
       return await Future.any([
         _follow(url, etag, lastModified, abort.future),
@@ -65,7 +65,7 @@ class Downloader {
       rethrow;
     } on Exception {
       if (abort.isCompleted) throw tooSlow;
-      throw const SourceException('Impossibile collegarsi alla fonte.');
+      throw const SourceException(SourceProblem.unreachable);
     } finally {
       timer.cancel();
     }
@@ -81,12 +81,10 @@ class Downloader {
   ) async {
     for (var redirects = 0; redirects <= _maxRedirects; redirects++) {
       if (!url.isScheme('https')) {
-        throw const SourceException('Sono ammessi solo indirizzi HTTPS.');
+        throw const SourceException(SourceProblem.notHttps);
       }
       if (url.host.isEmpty) {
-        throw const SourceException(
-          'La fonte porta a un indirizzo non valido.',
-        );
+        throw const SourceException(SourceProblem.badRedirect);
       }
       final request = http.AbortableRequest('GET', url, abortTrigger: abort)
         ..followRedirects = false
@@ -107,12 +105,13 @@ class Downloader {
       final location = response.headers['location'];
       if (response.statusCode ~/ 100 != 3 || location == null) {
         throw SourceException(
-          'La fonte ha risposto con l\'errore ${response.statusCode}.',
+          SourceProblem.httpError,
+          '${response.statusCode}',
         );
       }
       url = url.resolve(location);
     }
-    throw const SourceException('Troppi reindirizzamenti.');
+    throw const SourceException(SourceProblem.tooManyRedirects);
   }
 
   /// Reads the body of [response], if it is text and not too big.
@@ -124,13 +123,13 @@ class Downloader {
     // wrong, so the parsers have the last word.
     if (type.isNotEmpty && !type.contains(RegExp('^text/|xml|json'))) {
       await response.stream.listen(null).cancel();
-      throw SourceException('La fonte ha inviato un file di tipo $type.');
+      throw SourceException(SourceProblem.wrongType, type);
     }
     final body = BytesBuilder(copy: false);
     await for (final chunk in response.stream) {
       body.add(chunk);
       if (body.length > maxBodyBytes) {
-        throw const SourceException('La risposta supera 10 MB.');
+        throw const SourceException(SourceProblem.tooLarge);
       }
     }
     return Download(

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../filters/filter_store.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import 'news.dart';
 import 'source.dart';
 import 'source_list_screen.dart';
@@ -62,24 +64,25 @@ class _SourceTestScreenState extends State<SourceTestScreen> {
       }
       return reading.news;
     } on SourceException catch (e) {
-      if (widget.isSaved) await widget.store.recordError(source.id!, e.message);
+      if (widget.isSaved) await widget.store.recordError(source.id!, e);
       rethrow;
     }
   }
 
   /// The date, severity and CVEs of [news], those it has.
-  String _details(News news) => [
+  String _details(AppLocalizations texts, News news) => [
     if (news.date case final date?) formatTime(context, date),
-    if (news.severity case final severity?) 'Gravità: ${severity.label}',
+    if (news.severity case final severity?)
+      texts.newsSeverity(texts.severity(severity)),
     ...news.cves,
   ].join(' · ');
 
   /// The list of [news], with how many they are at the top.
-  Widget _list(List<News> news) => ListView.builder(
+  Widget _list(AppLocalizations texts, List<News> news) => ListView.builder(
     itemCount: news.length + 1,
     itemBuilder: (_, index) {
       if (index == 0) {
-        return ListTile(title: Text('Notizie ricevute: ${news.length}'));
+        return ListTile(title: Text(texts.newsReceived(news.length)));
       }
       final item = news[index - 1];
       return ListTile(
@@ -87,7 +90,11 @@ class _SourceTestScreenState extends State<SourceTestScreen> {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_details(item), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              _details(texts, item),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             Text(item.text, maxLines: 3, overflow: TextOverflow.ellipsis),
           ],
         ),
@@ -104,24 +111,26 @@ class _SourceTestScreenState extends State<SourceTestScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.source.name)),
-    body: FutureBuilder(
-      future: _news,
-      builder: (_, snapshot) => switch (snapshot) {
-        AsyncSnapshot(error: SourceException(:final message)) => _message(
-          message,
-        ),
-        AsyncSnapshot(hasError: true) => _message('Errore imprevisto.'),
-        AsyncSnapshot(data: []) => _message(
-          widget.source.kind == SourceKind.googleNews
-              ? 'La fonte non ha nessuna notizia. Cerca le parole dei filtri: '
-                    'ne serve almeno uno attivo che la usa.'
-              : 'La fonte risponde, ma non ha nessuna notizia.',
-        ),
-        AsyncSnapshot(:final data?) => _list(data),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-    ),
-  );
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.source.name)),
+      body: FutureBuilder(
+        future: _news,
+        builder: (_, snapshot) => switch (snapshot) {
+          AsyncSnapshot(error: final SourceException e) => _message(
+            texts.sourceError(e),
+          ),
+          AsyncSnapshot(hasError: true) => _message(texts.unexpectedError),
+          AsyncSnapshot(data: []) => _message(
+            widget.source.kind == SourceKind.googleNews
+                ? texts.noGoogleNews
+                : texts.noNews,
+          ),
+          AsyncSnapshot(:final data?) => _list(texts, data),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
+    );
+  }
 }

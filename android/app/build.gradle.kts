@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// The signing key stays out of the repository: see "Compilare l'APK" in the README.
+// The signing key stays out of the repository: see "Building the APK" in the README.
 val keyFile = rootProject.file("key.properties")
 
 android {

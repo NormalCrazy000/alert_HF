@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'news.dart';
 import 'source.dart';
 
 /// Thrown when saving a feed whose address is already among the sources.
@@ -66,8 +67,8 @@ class SourceStore {
       _update(id, {'last_success': time.millisecondsSinceEpoch, 'error': null});
 
   /// Notes why the source with this [id] could not be read.
-  Future<void> recordError(int id, String error) =>
-      _update(id, {'error': error});
+  Future<void> recordError(int id, SourceException error) =>
+      _update(id, {'error': '${error.problem.name} ${error.detail}'});
 
   /// Writes [values] in the row with this [id].
   Future<void> _update(int id, Map<String, Object?> values) =>
@@ -91,6 +92,7 @@ class SourceStore {
 /// Returns the source stored in [row].
 Source _fromRow(Map<String, Object?> row) {
   final lastSuccess = row['last_success'] as int?;
+  final error = row['error'] as String?;
   return Source(
     id: row['id'] as int,
     key: row['key'] as String,
@@ -103,6 +105,11 @@ Source _fromRow(Map<String, Object?> row) {
     lastSuccess: lastSuccess == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(lastSuccess, isUtc: true),
-    error: row['error'] as String?,
+    error: error == null
+        ? null
+        : SourceException(
+            SourceProblem.values.byName(error.split(' ').first),
+            error.substring(error.indexOf(' ') + 1),
+          ),
   );
 }

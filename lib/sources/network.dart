@@ -37,10 +37,7 @@ Future<Socket> _connect(Uri url) async {
       failure = e;
     }
   }
-  throw failure ??
-      const SourceException(
-        'L\'indirizzo porta alla rete locale: non è consentito.',
-      );
+  throw failure ?? const SourceException(SourceProblem.localNetwork);
 }
 
 /// Whether [address] is on the internet, and not on this phone, on the local

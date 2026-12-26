@@ -246,9 +246,9 @@ void main() {
       ).read(sourceOf(SourceKind.feed), filters: []),
       throwsA(
         isA<SourceException>().having(
-          (e) => e.message,
-          'message',
-          contains('tempo'),
+          (e) => e.problem,
+          'problem',
+          SourceProblem.parsingTooSlow,
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'filters/filter_list_screen.dart';
 import 'filters/filter_store.dart';
+import 'l10n/app_localizations.dart';
 import 'sources/source_list_screen.dart';
 import 'sources/source_reader.dart';
 import 'sources/source_store.dart';
@@ -44,9 +45,15 @@ class _HomeScreenState extends State<HomeScreen> {
     bottomNavigationBar: NavigationBar(
       selectedIndex: _section,
       onDestinationSelected: (section) => setState(() => _section = section),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.filter_alt), label: 'Filtri'),
-        NavigationDestination(icon: Icon(Icons.rss_feed), label: 'Fonti'),
+      destinations: [
+        NavigationDestination(
+          icon: const Icon(Icons.filter_alt),
+          label: AppLocalizations.of(context).filters,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.rss_feed),
+          label: AppLocalizations.of(context).sources,
+        ),
       ],
     ),
   );

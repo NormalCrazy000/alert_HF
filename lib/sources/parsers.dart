@@ -30,7 +30,7 @@ Parsed parseResponse(SourceKind kind, Uint8List body, {String? charset}) {
   } catch (_) {
     // Errors too, not only exceptions: what comes from outside can have any
     // shape, or be nested enough to exhaust the stack.
-    throw const SourceException('La risposta non ha il formato previsto.');
+    throw const SourceException(SourceProblem.badFormat);
   }
 }
 
@@ -69,7 +69,7 @@ List<News> _parseFeed(String text) {
   final items = switch (root.qualifiedName) {
     'rss' => root.childElements.expand((channel) => channel.childElements),
     'rdf:RDF' || 'feed' => root.childElements,
-    _ => throw const SourceException('Non è un feed RSS, Atom o RDF.'),
+    _ => throw const SourceException(SourceProblem.notFeed),
   };
   return [
     for (final item in items)

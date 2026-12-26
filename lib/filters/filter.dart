@@ -1,27 +1,18 @@
+import '../invalid_data.dart';
 import 'text_match.dart';
 
 /// How serious a piece of news is, from the least to the most.
 ///
 /// The names are written in the database and in exported files: renaming one
 /// needs a migration and a new file version.
-enum Severity {
-  low('Bassa'),
-  medium('Media'),
-  high('Alta'),
-  critical('Critica');
-
-  const Severity(this.label);
-
-  /// The name shown to the user.
-  final String label;
-}
+enum Severity { low, medium, high, critical }
 
 /// What the user wants to be alerted about.
 class Filter {
   /// Creates a filter, tidying up spaces and dropping repeated words.
   ///
-  /// Throws a [FormatException], with a message for the user, if the name or
-  /// the keywords are missing or a word has no letters or digits.
+  /// Throws an [InvalidDataException] if the name or the keywords are missing or
+  /// a word has no letters or digits.
   Filter({
     this.id,
     required String name,
@@ -34,10 +25,10 @@ class Filter {
        keywords = _tidyWords(keywords),
        excluded = _tidyWords(excluded) {
     if (this.name.isEmpty) {
-      throw const FormatException('Il nome è obbligatorio.');
+      throw const InvalidDataException(InvalidData.nameMissing);
     }
     if (this.keywords.isEmpty) {
-      throw const FormatException('Serve almeno una parola da cercare.');
+      throw const InvalidDataException(InvalidData.keywordMissing);
     }
   }
 
@@ -108,7 +99,7 @@ List<String> _tidyWords(Iterable<String> words) {
     final key = foldText(word);
     // A lone "-" would match almost any news.
     if (!key.contains(RegExp(r'[\p{L}\p{N}]', unicode: true))) {
-      throw FormatException('"$word" non contiene lettere o numeri.');
+      throw InvalidDataException(InvalidData.wordWithoutLetters, detail: word);
     }
     byKey.putIfAbsent(key, () => word);
   }

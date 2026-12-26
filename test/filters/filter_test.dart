@@ -1,4 +1,5 @@
 import 'package:alert_hf/filters/filter.dart';
+import 'package:alert_hf/invalid_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -43,12 +44,21 @@ void main() {
   });
 
   test('rejects a missing name, no keywords, and words of only symbols', () {
-    expect(() => Filter(name: ' ', keywords: ['nexi']), throwsFormatException);
-    expect(() => Filter(name: 'A', keywords: [' ']), throwsFormatException);
-    expect(() => Filter(name: 'A', keywords: ['-']), throwsFormatException);
+    expect(
+      () => Filter(name: ' ', keywords: ['nexi']),
+      throwsA(isA<InvalidDataException>()),
+    );
+    expect(
+      () => Filter(name: 'A', keywords: [' ']),
+      throwsA(isA<InvalidDataException>()),
+    );
+    expect(
+      () => Filter(name: 'A', keywords: ['-']),
+      throwsA(isA<InvalidDataException>()),
+    );
     expect(
       () => Filter(name: 'A', keywords: ['a'], excluded: ['!']),
-      throwsFormatException,
+      throwsA(isA<InvalidDataException>()),
     );
   });
 

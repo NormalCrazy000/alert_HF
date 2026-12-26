@@ -4,6 +4,7 @@ import 'package:alert_hf/data/database.dart';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_file.dart';
 import 'package:alert_hf/filters/filter_store.dart';
+import 'package:alert_hf/l10n/app_localizations.dart';
 import 'package:alert_hf/main.dart';
 import 'package:alert_hf/sources/source_store.dart';
 import 'package:file_picker/file_picker.dart';
@@ -109,6 +110,15 @@ class _FakePicker extends FilePickerPlatform {
 }
 
 void main() {
+  // In both languages: a text checked here but written in the code would show up
+  // the same in both, and fail in one.
+  for (final language in ['it', 'en']) {
+    group(language, () => _tests(lookupAppLocalizations(Locale(language))));
+  }
+}
+
+/// Tests the screens on a phone whose language is that of [texts].
+void _tests(AppLocalizations texts) {
   late Database db;
   late FilterStore store;
   late _FakePicker picker;
@@ -133,13 +143,15 @@ void main() {
   );
 
   /// Matches the title of the list, not its button at the bottom.
-  final list = find.widgetWithText(AppBar, 'Filtri');
+  final list = find.widgetWithText(AppBar, texts.filters);
 
   /// Starts the app with [filters] already stored.
   Future<void> start(
     WidgetTester tester, [
     List<Filter> filters = const [],
   ]) async {
+    tester.platformDispatcher.localesTestValue = [Locale(texts.localeName)];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     for (final filter in filters) {
       await store.save(filter);
     }
@@ -169,22 +181,19 @@ void main() {
 
   testWidgets('creates a filter', (tester) async {
     await start(tester);
-    expect(find.textContaining('Nessun filtro'), findsOneWidget);
+    expect(find.text(texts.noFilters), findsOneWidget);
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.enterText(find.bySemanticsLabel('Nome'), 'Banche');
+    await tester.enterText(find.bySemanticsLabel(texts.name), 'Banche');
     await tester.enterText(
-      find.bySemanticsLabel('Parole da cercare'),
+      find.bySemanticsLabel(texts.keywords),
       'nexi\ndata breach\n',
     );
-    await tester.enterText(
-      find.bySemanticsLabel('Parole da escludere'),
-      'calcio',
-    );
-    await tapText(tester, 'Qualsiasi');
-    await tapText(tester, 'Alta');
-    await tapText(tester, 'Salva');
+    await tester.enterText(find.bySemanticsLabel(texts.excluded), 'calcio');
+    await tapText(tester, texts.anySeverity);
+    await tapText(tester, texts.severityHigh);
+    await tapText(tester, texts.save);
 
     expect(find.text('Banche'), findsOneWidget);
     expect((await store.all()).single.toJson(), {
@@ -201,25 +210,25 @@ void main() {
     await start(tester, [nexi]);
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Salva');
-    expect(find.text('Il nome è obbligatorio.'), findsOneWidget);
-    expect(find.text('Serve almeno una parola da cercare.'), findsOneWidget);
+    await tapText(tester, texts.save);
+    expect(find.text(texts.nameMissing), findsOneWidget);
+    expect(find.text(texts.keywordMissing), findsOneWidget);
 
-    await tester.enterText(find.bySemanticsLabel('Nome'), 'NEXI');
-    await tester.enterText(find.bySemanticsLabel('Parole da cercare'), 'altro');
-    await tapText(tester, 'Salva');
-    expect(find.text('Esiste già un filtro con questo nome.'), findsOneWidget);
+    await tester.enterText(find.bySemanticsLabel(texts.name), 'NEXI');
+    await tester.enterText(find.bySemanticsLabel(texts.keywords), 'altro');
+    await tapText(tester, texts.save);
+    expect(find.text(texts.nameTaken), findsOneWidget);
 
-    await tester.enterText(find.bySemanticsLabel('Nome'), 'Altro');
-    await tapText(tester, 'Salva');
+    await tester.enterText(find.bySemanticsLabel(texts.name), 'Altro');
+    await tapText(tester, texts.save);
     expect(await names(), ['Altro', 'Nexi']);
   });
 
   testWidgets('changes a filter', (tester) async {
     await start(tester, [nexi]);
     await tapText(tester, 'Nexi');
-    await tester.enterText(find.bySemanticsLabel('Nome'), 'Nexi SpA');
-    await tapText(tester, 'Salva');
+    await tester.enterText(find.bySemanticsLabel(texts.name), 'Nexi SpA');
+    await tapText(tester, texts.save);
     expect(find.text('Nexi SpA'), findsOneWidget);
     expect(await names(), ['Nexi SpA']);
   });
@@ -228,17 +237,17 @@ void main() {
     await start(tester, [nexi]);
     await tapText(tester, 'Nexi');
     // Google News is on, and the filter uses every source.
-    expect(find.textContaining('inviate a Google'), findsOneWidget);
+    expect(find.text(texts.googleNotice), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Tutte le fonti'));
-    await tapText(tester, 'Tutte le fonti');
-    expect(find.textContaining('inviate a Google'), findsNothing);
-    await tapText(tester, 'Salva');
-    expect(find.text('Scegli almeno una fonte.'), findsOneWidget);
+    await tester.ensureVisible(find.text(texts.allSources));
+    await tapText(tester, texts.allSources);
+    expect(find.text(texts.googleNotice), findsNothing);
+    await tapText(tester, texts.save);
+    expect(find.text(texts.chooseSource), findsOneWidget);
 
     await tester.ensureVisible(find.text('CERT-AGID'));
     await tapText(tester, 'CERT-AGID');
-    await tapText(tester, 'Salva');
+    await tapText(tester, texts.save);
     expect((await store.all()).single.sources, {'cert-agid'});
   });
 
@@ -246,7 +255,7 @@ void main() {
     await start(tester, [
       Filter(name: 'Nexi', keywords: ['nexi'], sources: {}),
     ]);
-    expect(find.textContaining('Nessuna fonte'), findsOneWidget);
+    expect(find.text(texts.filterWithoutSources), findsOneWidget);
   });
 
   testWidgets('switches a filter off from the list', (tester) async {
@@ -260,16 +269,16 @@ void main() {
   testWidgets('deletes a filter only after a confirmation', (tester) async {
     await start(tester, [nexi]);
     await tapText(tester, 'Nexi');
-    await tester.tap(find.byTooltip('Elimina'));
+    await tester.tap(find.byTooltip(texts.delete));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Annulla');
+    await tapText(tester, texts.cancel);
     expect(await names(), ['Nexi']);
 
-    await tester.tap(find.byTooltip('Elimina'));
+    await tester.tap(find.byTooltip(texts.delete));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Elimina');
+    await tapText(tester, texts.delete);
     expect(await names(), isEmpty);
-    expect(find.textContaining('Nessun filtro'), findsOneWidget);
+    expect(find.text(texts.noFilters), findsOneWidget);
   });
 
   testWidgets('saving twice in a hurry closes only the form', (tester) async {
@@ -277,9 +286,9 @@ void main() {
     await tester.pumpWidget(app(filters: _SlowStore(db)));
     await tester.pumpAndSettle();
     await tapText(tester, 'Nexi');
-    await tester.tap(find.text('Salva'));
+    await tester.tap(find.text(texts.save));
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(find.text('Salva'));
+    await tester.tap(find.text(texts.save));
     await tester.pumpAndSettle(_SlowStore.delay);
     expect(list, findsOneWidget);
   });
@@ -289,9 +298,9 @@ void main() {
     await tester.pumpWidget(app(filters: _SlowStore(db)));
     await tester.pumpAndSettle();
     await tapText(tester, 'Nexi');
-    await tester.tap(find.byTooltip('Elimina'));
+    await tester.tap(find.byTooltip(texts.delete));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Elimina'));
+    await tester.tap(find.text(texts.delete));
     // Long enough to close the dialog, not to end the deletion.
     await tester.pump(const Duration(milliseconds: 20));
     await tester.binding.handlePopRoute();
@@ -302,25 +311,25 @@ void main() {
 
   testWidgets('exports every filter', (tester) async {
     await start(tester, [nexi]);
-    await menu(tester, 'Esporta');
+    await menu(tester, texts.exportFilters);
     expect(decodeFilters(picker.saved!).single.name, 'Nexi');
-    expect(find.text('Filtri esportati.'), findsOneWidget);
+    expect(find.text(texts.filtersExported), findsOneWidget);
     // A new name each time: see the comment in the export.
     expect(
       picker.savedName,
-      matches(r'^alert-hf-filtri-\d{4}-\d\d-\d\d_\d\d-\d\d\.json$'),
+      matches('^${texts.exportFileName(r'\d{4}-\d\d-\d\d_\d\d-\d\d')}\$'),
     );
   });
 
   testWidgets('says when an export fails, not when cancelled', (tester) async {
     await start(tester, [nexi]);
     picker.cancelSave = true;
-    await menu(tester, 'Esporta');
+    await menu(tester, texts.exportFilters);
     expect(find.byType(SnackBar), findsNothing);
 
     picker.error = PlatformException(code: 'file_picker_error');
-    await menu(tester, 'Esporta');
-    expect(find.text('Impossibile salvare il file.'), findsOneWidget);
+    await menu(tester, texts.exportFilters);
+    expect(find.text(texts.fileNotSaved), findsOneWidget);
   });
 
   group('import', () {
@@ -331,8 +340,8 @@ void main() {
     testWidgets('merges', (tester) async {
       picker.toPick = file;
       await start(tester, [nexi]);
-      await menu(tester, 'Importa');
-      await tapText(tester, 'Unisci');
+      await menu(tester, texts.importFilters);
+      await tapText(tester, texts.merge);
       expect(await names(), ['Nexi', 'Unieuro']);
       expect(find.text('Unieuro'), findsOneWidget);
       expect(picker.cleanups, 1);
@@ -341,8 +350,8 @@ void main() {
     testWidgets('replaces everything', (tester) async {
       picker.toPick = file;
       await start(tester, [nexi]);
-      await menu(tester, 'Importa');
-      await tapText(tester, 'Sostituisci tutto');
+      await menu(tester, texts.importFilters);
+      await tapText(tester, texts.replaceAll);
       expect(await names(), ['Unieuro']);
     });
 
@@ -355,31 +364,31 @@ void main() {
         ),
       ]);
       await start(tester);
-      await menu(tester, 'Importa');
-      await tapText(tester, 'Unisci');
-      expect(find.textContaining('https://example.org/feed'), findsOneWidget);
+      await menu(tester, texts.importFilters);
+      await tapText(tester, texts.merge);
+      expect(
+        find.text(texts.unknownSources('https://example.org/feed')),
+        findsOneWidget,
+      );
       expect((await store.all()).single.sources, {'nvd'});
     });
 
     testWidgets('does nothing when cancelled', (tester) async {
       await start(tester, [nexi]);
-      await menu(tester, 'Importa');
-      expect(find.text('Unisci'), findsNothing);
+      await menu(tester, texts.importFilters);
+      expect(find.text(texts.merge), findsNothing);
 
       picker.toPick = file;
-      await menu(tester, 'Importa');
-      await tapText(tester, 'Annulla');
+      await menu(tester, texts.importFilters);
+      await tapText(tester, texts.cancel);
       expect(await names(), ['Nexi']);
     });
 
     testWidgets('says when a file cannot be read', (tester) async {
       picker.error = PlatformException(code: 'unknown_path');
       await start(tester, [nexi]);
-      await menu(tester, 'Importa');
-      expect(
-        find.textContaining('Impossibile leggere il file.'),
-        findsOneWidget,
-      );
+      await menu(tester, texts.importFilters);
+      expect(find.text(texts.fileRefused(texts.fileNotRead)), findsOneWidget);
       expect(await names(), ['Nexi']);
       expect(picker.cleanups, 1);
     });
@@ -387,9 +396,12 @@ void main() {
     testWidgets('explains why a file is refused', (tester) async {
       picker.toPick = utf8.encode('{"version": 9, "filters": []}');
       await start(tester, [nexi]);
-      await menu(tester, 'Importa');
-      expect(find.textContaining('versione non supportata'), findsOneWidget);
-      expect(find.text('Unisci'), findsNothing);
+      await menu(tester, texts.importFilters);
+      expect(
+        find.text(texts.fileRefused(texts.versionUnsupported)),
+        findsOneWidget,
+      );
+      expect(find.text(texts.merge), findsNothing);
       expect(await names(), ['Nexi']);
       expect(picker.cleanups, 1);
     });

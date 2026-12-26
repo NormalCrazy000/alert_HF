@@ -56,9 +56,9 @@ void main() {
         downloader.download(Uri.parse('https://$host:${server.port}/')),
         throwsA(
           isA<SourceException>().having(
-            (e) => e.message,
-            'message',
-            contains('rete locale'),
+            (e) => e.problem,
+            'problem',
+            SourceProblem.localNetwork,
           ),
         ),
         reason: host,
