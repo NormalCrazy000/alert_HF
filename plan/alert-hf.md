@@ -11,7 +11,7 @@ App Android installabile con la sezione Filtri: crea, modifica, attiva, elimina,
 ### Decisions
 - Solo Android 8 o successivo, interfaccia in italiano, installazione via APK. Nessun server: i dati restano sul telefono.
 - Flutter 3.50.1, già installato in `/opt/flutter`; database SQLite.
-- Librerie: solo versioni uscite da almeno 90 giorni e senza vulnerabilità note su OSV, anche per quelle indirette. Uniche eccezioni: versioni imposte da Flutter e correzioni di sicurezza, annotate nel README.
+- Librerie: solo versioni uscite da almeno 30 giorni e senza vulnerabilità note, anche per quelle indirette. Uniche eccezioni: versioni imposte da Flutter e correzioni di sicurezza, annotate nel README.
 - Versioni esatte: `sqflite` 2.4.4, `file_picker` 13.1.0. `pubspec.lock` nel repository, con hash, e installazione con `flutter pub get --enforce-lockfile`.
 - Un filtro ha: nome unico, attivo sì/no, una o più parole da cercare, parole da escludere, gravità minima facoltativa (bassa, media, alta, critica).
 - Le parole si cercano intere, ignorando maiuscole e accenti: "nexi" non scatta su "connexion".
@@ -23,7 +23,7 @@ App Android installabile con la sezione Filtri: crea, modifica, attiva, elimina,
 - Progetto Flutter alla radice del repository, con `.gitignore` che esclude chiavi di firma e file di build; backup automatico Android disattivato.
 - `lib/data/`: database con migrazioni e tabella dei filtri.
 - `lib/filters/`: modello, confronto delle parole, import/export, schermate elenco e modifica.
-- `tool/check_deps.dart`: legge `pubspec.lock` e fallisce se una versione ha meno di 90 giorni o una vulnerabilità nota.
+- `.github/dependabot.yml`: ogni settimana propone gli aggiornamenti usciti da almeno 30 giorni; quelli di sicurezza arrivano subito.
 - Test su confronto delle parole, import/export e file non validi. README con compilazione e installazione.
 
 ## 2. fonti: Fonti dati
@@ -33,7 +33,7 @@ Ogni fonte si può attivare, disattivare e provare subito, per vedere cosa resti
 
 ### Decisions
 - App Flutter solo Android, in italiano, senza server; dati in SQLite.
-- Librerie: solo versioni uscite da almeno 90 giorni, senza vulnerabilità note, verificate con `tool/check_deps.dart` e bloccate in `pubspec.lock`. Qui: `http` 1.6.0 e `xml` 7.0.1.
+- Librerie: solo versioni uscite da almeno 30 giorni, senza vulnerabilità note, seguite da Dependabot e bloccate in `pubspec.lock`. Qui: `http` 1.6.0 e `xml` 7.0.1.
 - Predefinite attive, tutte provate il 25/12/2026, in formato RSS dove non indicato:
   - CSIRT Italia: `https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192`
   - CERT-AGID: `https://cert-agid.gov.it/feed/`
@@ -70,7 +70,7 @@ Dalla sezione Avvisi si leggono, si gestiscono e si vede cosa è cambiato.
 
 ### Decisions
 - App Flutter solo Android, in italiano, senza server; dati in SQLite.
-- Librerie: solo versioni uscite da almeno 90 giorni, senza vulnerabilità note, verificate con `tool/check_deps.dart` e bloccate in `pubspec.lock`. Qui: `url_launcher` 6.3.2.
+- Librerie: solo versioni uscite da almeno 30 giorni, senza vulnerabilità note, seguite da Dependabot e bloccate in `pubspec.lock`. Qui: `url_launcher` 6.3.2.
 - Un avviso per notizia, riconosciuta da fonte e id. Se corrisponde a più filtri resta un solo avviso, con i nomi di tutti.
 - Articoli diversi sullo stesso attacco sono avvisi separati, come scelto.
 - È una modifica se cambiano titolo, testo, gravità o sfruttamento attivo. Date, link e formattazione non contano. Per Google News conta solo il titolo, perché il resto varia di continuo.
@@ -95,7 +95,7 @@ Riparte da solo quando si riaccende il telefono.
 
 ### Decisions
 - App Flutter solo Android, in italiano, senza server; dati in SQLite.
-- Librerie: solo versioni uscite da almeno 90 giorni, senza vulnerabilità note, verificate con `tool/check_deps.dart` e bloccate in `pubspec.lock`. Qui: `flutter_foreground_task` 11.0.3 e `flutter_local_notifications` 22.3.1.
+- Librerie: solo versioni uscite da almeno 30 giorni, senza vulnerabilità note, seguite da Dependabot e bloccate in `pubspec.lock`. Qui: `flutter_foreground_task` 11.0.3 e `flutter_local_notifications` 22.3.1.
 - Servizio in primo piano di tipo `specialUse`, perché `dataSync` da Android 15 si ferma dopo 6 ore al giorno. Android richiede una notifica fissa, che mostra l'ultimo controllo.
 - Intervallo generale di 300 secondi, minimo 60, con intervalli propri per fonte.
 - Una notifica per ogni novità o modifica, con titolo, filtro e "Nuovo" o "Aggiornato". Toccandola si apre il dettaglio.

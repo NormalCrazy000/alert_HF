@@ -1,0 +1,127 @@
+import 'package:alert_hf/data/database.dart';
+import 'package:alert_hf/filters/filter.dart';
+import 'package:alert_hf/filters/filter_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  late Database db;
+  late FilterStore store;
+
+  setUp(() async {
+    sqfliteFfiInit();
+    db = await openAppDatabase(databaseFactoryFfi, inMemoryDatabasePath);
+    store = FilterStore(db);
+  });
+  tearDown(() => db.close());
+
+  /// The stored filters, as name → keywords.
+  Future<Map<String, List<String>>> stored() async => {
+    for (final f in await store.all()) f.name: f.keywords,
+  };
+
+  test('keeps every field of a filter', () async {
+    final filter = Filter(
+      name: 'Nexi',
+      active: false,
+      keywords: ['nexi', 'data breach'],
+      excluded: ['calcio'],
+      minSeverity: Severity.medium,
+    );
+    await store.save(filter);
+    final read = (await store.all()).single;
+    expect(read.toJson(), filter.toJson());
+    expect(read.id, isNotNull);
+  });
+
+  test('lists filters by name, ignoring case and accents', () async {
+    for (final name in ['ubuntu', 'Énel', 'Nexi']) {
+      await store.save(Filter(name: name, keywords: ['x']));
+    }
+    expect((await stored()).keys, ['Énel', 'Nexi', 'ubuntu']);
+  });
+
+  test('changes, switches and deletes a filter', () async {
+    await store.save(Filter(name: 'Nexi', keywords: ['nexi']));
+    var filter = (await store.all()).single;
+    await store.save(
+      Filter(id: filter.id, name: 'Nexi SpA', keywords: ['nexi spa']),
+    );
+    expect(await stored(), {
+      'Nexi SpA': ['nexi spa'],
+    });
+
+    await store.setActive(filter.id!, false);
+    filter = (await store.all()).single;
+    expect(filter.active, isFalse);
+
+    await store.delete(filter.id!);
+    expect(await store.all(), isEmpty);
+  });
+
+  test('refuses a name already taken, changing nothing', () async {
+    await store.save(Filter(name: 'Nexi', keywords: ['nexi']));
+    await store.save(Filter(name: 'Ubuntu', keywords: ['ubuntu']));
+    final ubuntu = (await store.all()).last;
+
+    await expectLater(
+      store.save(Filter(name: 'NEXI', keywords: ['altro'])),
+      throwsA(isA<DuplicateNameException>()),
+    );
+    await expectLater(
+      store.save(Filter(id: ubuntu.id, name: 'nexi', keywords: ['altro'])),
+      throwsA(isA<DuplicateNameException>()),
+    );
+    expect(await stored(), {
+      'Nexi': ['nexi'],
+      'Ubuntu': ['ubuntu'],
+    });
+  });
+
+  group('import', () {
+    late int nexiId;
+
+    setUp(() async {
+      await store.save(Filter(name: 'Nexi', keywords: ['vecchia']));
+      await store.save(Filter(name: 'Ubuntu', keywords: ['ubuntu']));
+      nexiId = (await store.all()).first.id!;
+    });
+
+    final fromFile = [
+      Filter(name: 'NEXI', keywords: ['nuova']),
+      Filter(name: 'Unieuro', keywords: ['unieuro']),
+    ];
+
+    test('merging keeps the others and the file wins on equal names', () async {
+      await store.import(fromFile, replaceAll: false);
+      expect(await stored(), {
+        'NEXI': ['nuova'],
+        'Ubuntu': ['ubuntu'],
+        'Unieuro': ['unieuro'],
+      });
+      // Later features link to the id, so an updated filter must keep it.
+      expect((await store.all()).first.id, nexiId);
+    });
+
+    test('replacing leaves only what is in the file', () async {
+      await store.import(fromFile, replaceAll: true);
+      expect(await stored(), {
+        'NEXI': ['nuova'],
+        'Unieuro': ['unieuro'],
+      });
+    });
+
+    test('a failure halfway changes nothing', () async {
+      final before = await stored();
+      await expectLater(
+        // Two equal names never pass the file check: here they force an error.
+        store.import([
+          Filter(name: 'Unieuro', keywords: ['a']),
+          Filter(name: 'unieuro', keywords: ['b']),
+        ], replaceAll: true),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect(await stored(), before);
+    });
+  });
+}
