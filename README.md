@@ -130,12 +130,44 @@ keyAlias=alert-hf
 keyPassword=…
 ```
 
+## Releasing
+
+GitHub Actions checks every push on `main` and every pull request: format, analysis and tests. On a version tag it repeats the checks, then builds the signed APK and publishes it in a [Release](https://github.com/NormalCrazy000/alert_HF/releases) with its SHA-256. If a step fails, nothing is published.
+
+### Only once
+
+1. Create the [signing key](#signing-key). Keep a copy of it and of its passwords outside GitHub, which doesn't show the secrets again: without the key the app can't be updated any more, only uninstalled.
+2. In the repository settings on GitHub, under "Secrets and variables" → "Actions", add four repository secrets:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | what `base64 -w 0 android/alert-hf.jks` prints |
+| `KEYSTORE_PASSWORD` | the password of the file |
+| `KEY_ALIAS` | `alert-hf` |
+| `KEY_PASSWORD` | the password of the key: the same as the file, unless `keytool` asked for another |
+
+If the phone has an APK signed with the debug key, uninstall it before installing the first Release: alerts and settings are lost, but you can export the filters first.
+
+### Every version
+
+1. In `pubspec.yaml` raise `version`, both the name and the number after the `+`: from `1.0.0+1` to `1.1.0+2`.
+2. Commit, and push on `main`.
+3. Create the tag, `v` and the name of the version, and push it:
+
+```sh
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+The pipeline refuses a tag different from the version, a number not higher than those of the other version tags, and a commit that is not on `main`.
+To correct a refused tag, delete it with `git push --delete origin v1.1.0` and `git tag -d v1.1.0`, then create it again. If only a secret was missing, add it and run the failed jobs again from GitHub.
+
 ## Installing
 
-You need Android 8 or later.
+You need Android 8 or later. The signed APK of each version is in the [Releases](https://github.com/NormalCrazy000/alert_HF/releases); for one you build yourself, see "Building the APK".
 
 - **From the computer**, with USB debugging enabled on the phone: `adb install -r build/app/outputs/flutter-apk/app-release.apk`
-- **From the phone**: copy the APK, open it and allow the installation from that source.
+- **From the phone**: download the APK from the Release, or copy it, then open it and allow the installation from that source.
 
 ## Development
 
@@ -154,9 +186,10 @@ Every text the user sees is in `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`: 
 ### Dependencies
 
 Only versions released at least 30 days ago and without known vulnerabilities are used, indirect ones included.
+The same wait applies to the actions of the pipeline, which are locked to the SHA of a commit: a tag can be moved, a commit can't.
 Dependabot takes care of it, configured in [.github/dependabot.yml](.github/dependabot.yml): every week it proposes the updates in a pull request, 30 days after their release. Security ones come at once.
 
 In the repository settings on GitHub, "Dependabot alerts" and "Dependabot security updates" must be on.
-Before accepting a pull request, run `flutter test` on its branch. If you update a library by hand, check the release date yourself on [pub.dev](https://pub.dev): Dependabot doesn't block versions that are too recent.
+Before accepting a pull request, wait for its checks to pass. If you update a library by hand, check the release date yourself on [pub.dev](https://pub.dev), or on GitHub for an action: Dependabot doesn't block versions that are too recent.
 
 Only two exceptions to the 30 days are allowed, to be noted here: versions required by Flutter and security fixes. At the moment there are none.

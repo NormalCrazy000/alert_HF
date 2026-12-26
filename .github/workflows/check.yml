@@ -1,0 +1,26 @@
+# Analysis and tests, without access to the signing key.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The release runs the same checks: see release.yml.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: .github/scripts/install_flutter.sh
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
