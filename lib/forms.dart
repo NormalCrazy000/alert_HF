@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'invalid_data.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/texts.dart';
+
 /// Returns why [create] fails, in words for the user, or null if it doesn't.
 ///
 /// The rules are only in the models: each field tries to create one with its own
 /// value and valid ones for the rest.
-String? errorOf(void Function() create) {
+String? errorOf(BuildContext context, void Function() create) {
   try {
     create();
     return null;
-  } on FormatException catch (e) {
-    return e.message;
+  } on InvalidDataException catch (e) {
+    return AppLocalizations.of(context).invalidData(e);
   }
 }
 
@@ -34,7 +38,7 @@ Future<bool> confirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Annulla'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),

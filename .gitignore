@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Written by Flutter from the .arb files
+/lib/l10n/app_localizations*.dart
+
 # Symbolication related
 app.*.symbols
 

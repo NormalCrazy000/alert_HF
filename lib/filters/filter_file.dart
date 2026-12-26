@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../invalid_data.dart';
 import 'filter.dart';
 
 /// The version written in exported files. Version 1, without the sources, can
@@ -10,7 +11,7 @@ const _version = 2;
 /// The largest file accepted, 1 MB.
 const maxFileBytes = 1024 * 1024;
 
-const _tooLarge = FormatException('Il file supera 1 MB.');
+const _tooLarge = InvalidDataException(InvalidData.fileTooLarge);
 
 /// Returns the content of an export file with [filters].
 Uint8List encodeFilters(List<Filter> filters) => utf8.encode(
@@ -33,25 +34,23 @@ Future<Uint8List> readLimited(Stream<List<int>> stream) async {
 
 /// Reads the filters in an exported file, checking all of it.
 ///
-/// Throws a [FormatException], with a message for the user, at the first thing
-/// wrong. Unknown fields are refused too: ignoring a mistyped "excluded" would
-/// silently lose part of a filter.
+/// Throws an [InvalidDataException] at the first thing wrong. Unknown fields
+/// are refused too: ignoring a mistyped "excluded" would silently lose part of
+/// a filter.
 List<Filter> decodeFilters(List<int> bytes) {
   if (bytes.length > maxFileBytes) throw _tooLarge;
   final Object? json;
   try {
     json = jsonDecode(utf8.decode(bytes));
   } on FormatException {
-    throw const FormatException('Il file non è un JSON valido.');
+    throw const InvalidDataException(InvalidData.fileNotJson);
   }
   if (json is! Map<String, Object?>) {
-    throw const FormatException('Il file non contiene filtri di Alert HF.');
+    throw const InvalidDataException(InvalidData.fileWithoutFilters);
   }
   final version = json['version'];
   if (version != 1 && version != _version) {
-    throw const FormatException(
-      'Il campo "version" manca o indica una versione non supportata.',
-    );
+    throw const InvalidDataException(InvalidData.versionUnsupported);
   }
   _refuseUnknownFields(json, const {'version', 'filters'});
 
@@ -61,11 +60,18 @@ List<Filter> decodeFilters(List<int> bytes) {
     try {
       final filter = _decodeFilter(item, hasSources: version != 1);
       if (!names.add(filter.nameKey)) {
-        throw FormatException('il nome "${filter.name}" è ripetuto.');
+        throw InvalidDataException(
+          InvalidData.nameRepeated,
+          detail: filter.name,
+        );
       }
       filters.add(filter);
-    } on FormatException catch (e) {
-      throw FormatException('Filtro ${index + 1}: ${e.message}');
+    } on InvalidDataException catch (e) {
+      throw InvalidDataException(
+        e.problem,
+        detail: e.detail,
+        filterNumber: index + 1,
+      );
     }
   }
   return filters;
@@ -75,7 +81,7 @@ List<Filter> decodeFilters(List<int> bytes) {
 /// them all.
 Filter _decodeFilter(Object? json, {required bool hasSources}) {
   if (json is! Map<String, Object?>) {
-    throw const FormatException('non è un oggetto JSON.');
+    throw const InvalidDataException(InvalidData.notAnObject);
   }
   _refuseUnknownFields(json, {
     'name',
@@ -87,7 +93,7 @@ Filter _decodeFilter(Object? json, {required bool hasSources}) {
   });
   final severity = _field<String?>(json, 'minSeverity');
   if (severity != null && !Severity.values.any((s) => s.name == severity)) {
-    throw FormatException('gravità "$severity" sconosciuta.');
+    throw InvalidDataException(InvalidData.severityUnknown, detail: severity);
   }
   return Filter(
     name: _field(json, 'name'),
@@ -103,7 +109,7 @@ Filter _decodeFilter(Object? json, {required bool hasSources}) {
 List<String> _texts(Map<String, Object?> json, String name) {
   final list = _field<List<Object?>>(json, name);
   if (list.any((word) => word is! String)) {
-    throw FormatException('il campo "$name" deve contenere solo testi.');
+    throw InvalidDataException(InvalidData.fieldNotTexts, detail: name);
   }
   return list.cast<String>();
 }
@@ -112,14 +118,14 @@ List<String> _texts(Map<String, Object?> json, String name) {
 T _field<T>(Map<String, Object?> json, String name) {
   final value = json[name];
   if (value is T) return value;
-  throw FormatException('il campo "$name" manca o non è valido.');
+  throw InvalidDataException(InvalidData.fieldInvalid, detail: name);
 }
 
 /// Throws if [json] has a field that is not in [known].
 void _refuseUnknownFields(Map<String, Object?> json, Set<String> known) {
   for (final name in json.keys) {
     if (!known.contains(name)) {
-      throw FormatException('il campo "$name" è sconosciuto.');
+      throw InvalidDataException(InvalidData.fieldUnknown, detail: name);
     }
   }
 }

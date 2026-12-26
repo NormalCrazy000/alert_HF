@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../filters/filter_store.dart';
 import '../forms.dart';
+import '../l10n/app_localizations.dart';
 import 'source.dart';
-import 'source_list_screen.dart';
 import 'source_reader.dart';
 import 'source_store.dart';
 import 'source_test_screen.dart';
@@ -96,8 +96,9 @@ class _SourceEditScreenState extends State<SourceEditScreen> {
   Future<void> _delete() async {
     final confirmed = await confirm(
       context,
-      question: 'Eliminare "${widget.source!.name}"?',
-      action: 'Elimina',
+      question: AppLocalizations.of(context)
+          .deleteQuestion(widget.source!.name),
+      action: AppLocalizations.of(context).delete,
     );
     if (!confirmed) return;
     await widget.store.delete(widget.source!);
@@ -124,86 +125,92 @@ class _SourceEditScreenState extends State<SourceEditScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.source == null ? 'Nuova fonte' : 'Modifica fonte'),
-      actions: [
-        if (widget.source != null && !_isDefault)
-          IconButton(
-            onPressed: _delete,
-            tooltip: 'Elimina',
-            icon: const Icon(Icons.delete_outline),
-          ),
-        TextButton(onPressed: _save, child: const Text('Salva')),
-      ],
-    ),
-    body: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          spacing: 16,
-          children: [
-            if (_isDefault)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(widget.source!.name),
-                subtitle: Text('${widget.source!.url}'),
-              )
-            else ...[
-              TextFormField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nome'),
-                validator: (value) => errorOf(
-                  () => Source.custom(name: value!, url: 'https://x.it'),
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.source == null ? texts.newSource : texts.editSource),
+        actions: [
+          if (widget.source != null && !_isDefault)
+            IconButton(
+              onPressed: _delete,
+              tooltip: texts.delete,
+              icon: const Icon(Icons.delete_outline),
+            ),
+          TextButton(onPressed: _save, child: Text(texts.save)),
+        ],
+      ),
+      body: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            spacing: 16,
+            children: [
+              if (_isDefault)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(widget.source!.name),
+                  subtitle: Text('${widget.source!.url}'),
+                )
+              else ...[
+                TextFormField(
+                  controller: _name,
+                  decoration: InputDecoration(labelText: texts.name),
+                  validator: (value) => errorOf(
+                    context,
+                    () => Source.custom(name: value!, url: 'https://x.it'),
+                  ),
                 ),
-              ),
-              TextFormField(
-                controller: _url,
-                decoration: const InputDecoration(
-                  labelText: 'Indirizzo',
-                  helperText: 'Un feed RSS, Atom o RDF, con https://',
+                TextFormField(
+                  controller: _url,
+                  decoration: InputDecoration(
+                    labelText: texts.address,
+                    helperText: texts.addressHelp,
+                  ),
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  validator: (value) => value == _takenUrl
+                      ? texts.addressTaken
+                      : errorOf(
+                          context,
+                          () => Source.custom(name: 'x', url: value!),
+                        ),
                 ),
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                validator: (value) => value == _takenUrl
-                    ? 'Questo indirizzo c\'è già.'
-                    : errorOf(() => Source.custom(name: 'x', url: value!)),
-              ),
-            ],
-            if (widget.source?.kind == SourceKind.googleNews)
-              const Text(googleNotice),
-            TextFormField(
-              controller: _interval,
-              decoration: const InputDecoration(
-                labelText: 'Intervallo in secondi',
-                helperText:
-                    'Almeno $minInterval. Vuoto: quello generale, '
-                    '$defaultInterval.',
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(7),
               ],
-              validator: (value) => errorOf(
-                () => Source.custom(
-                  name: 'x',
-                  url: 'https://x.it',
-                  interval: int.tryParse(value!),
+              if (widget.source?.kind == SourceKind.googleNews)
+                Text(texts.googleNotice),
+              TextFormField(
+                controller: _interval,
+                decoration: InputDecoration(
+                  labelText: texts.interval,
+                  helperText: texts.intervalHelp(minInterval, defaultInterval),
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(7),
+                ],
+                validator: (value) => errorOf(
+                  context,
+                  () => Source.custom(
+                    name: 'x',
+                    url: 'https://x.it',
+                    interval: int.tryParse(value!),
+                  ),
                 ),
               ),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Attiva'),
-              value: _active,
-              onChanged: (value) => setState(() => _active = value),
-            ),
-            OutlinedButton(onPressed: _try, child: const Text('Prova fonte')),
-          ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(texts.sourceActive),
+                value: _active,
+                onChanged: (value) => setState(() => _active = value),
+              ),
+              OutlinedButton(onPressed: _try, child: Text(texts.trySource)),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

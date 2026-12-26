@@ -10,13 +10,11 @@ import 'package:http/testing.dart';
 void main() {
   final url = Uri.parse('https://example.org/feed');
 
-  /// Matches the refusal of an answer for a reason containing [reason].
-  Matcher refusedFor(String reason) => throwsA(
-    isA<SourceException>().having(
-      (e) => e.message,
-      'message',
-      contains(reason),
-    ),
+  /// Matches the refusal of an answer for this [problem], with this [detail].
+  Matcher refusedFor(SourceProblem problem, [String detail = '']) => throwsA(
+    isA<SourceException>()
+        .having((e) => e.problem, 'problem', problem)
+        .having((e) => e.detail, 'detail', detail),
   );
 
   /// Downloads [url] with [answer] in place of the network.
@@ -75,7 +73,7 @@ void main() {
           : redirect('/feed?n=${done + 1}');
     });
     expect(utf8.decode((await hops(5)).body!), 'arrivato');
-    await expectLater(hops(6), refusedFor('reindirizzamenti'));
+    await expectLater(hops(6), refusedFor(SourceProblem.tooManyRedirects));
   });
 
   test('refuses anything but HTTPS, from the start or by redirect', () async {
@@ -85,12 +83,12 @@ void main() {
       return redirect('http://example.org/');
     }
 
-    await expectLater(download(toHttp), refusedFor('HTTPS'));
+    await expectLater(download(toHttp), refusedFor(SourceProblem.notHttps));
     expect(requests, 1);
     for (final bad in ['http://example.org', 'file:///etc/hosts', 'ftp://x']) {
       await expectLater(
         download(toHttp, from: Uri.parse(bad)),
-        refusedFor('HTTPS'),
+        refusedFor(SourceProblem.notHttps),
       );
     }
     expect(requests, 1);
@@ -100,7 +98,7 @@ void main() {
     for (final location in ['https:///x', 'https://', '//']) {
       await expectLater(
         download((_) => redirect(location)),
-        refusedFor('non valido'),
+        refusedFor(SourceProblem.badRedirect),
         reason: location,
       );
     }
@@ -109,12 +107,12 @@ void main() {
   test('refuses errors, naming the code', () async {
     await expectLater(
       download((_) => http.Response('no', 503)),
-      refusedFor('503'),
+      refusedFor(SourceProblem.httpError, '503'),
     );
     // A redirect that leads nowhere.
     await expectLater(
       download((_) => http.Response('', 302)),
-      refusedFor('302'),
+      refusedFor(SourceProblem.httpError, '302'),
     );
   });
 
@@ -130,7 +128,7 @@ void main() {
         download(
           (_) => http.Response('x', 200, headers: {'content-type': type}),
         ),
-        refusedFor(type),
+        refusedFor(SourceProblem.wrongType, type),
       );
     }
   });
@@ -154,7 +152,10 @@ void main() {
         (_, _) async => http.StreamedResponse(endless(), 200),
       ),
     );
-    await expectLater(downloader.download(url), refusedFor('10 MB'));
+    await expectLater(
+      downloader.download(url),
+      refusedFor(SourceProblem.tooLarge),
+    );
     expect(chunks, 3);
   });
 
@@ -164,7 +165,7 @@ void main() {
       MockClient((_) => Completer<http.Response>().future),
       timeout: timeout,
     );
-    await expectLater(silent.download(url), refusedFor('tempo'));
+    await expectLater(silent.download(url), refusedFor(SourceProblem.tooSlow));
 
     var closed = false;
     final stuck = StreamController<List<int>>()..add([32]);
@@ -176,14 +177,14 @@ void main() {
       }),
       timeout: timeout,
     );
-    await expectLater(slow.download(url), refusedFor('tempo'));
+    await expectLater(slow.download(url), refusedFor(SourceProblem.tooSlow));
     expect(closed, isTrue);
   });
 
   test('explains network failures', () async {
     await expectLater(
       download((_) => throw http.ClientException('boom')),
-      refusedFor('collegarsi'),
+      refusedFor(SourceProblem.unreachable),
     );
   });
 }

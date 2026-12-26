@@ -1,6 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../invalid_data.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../sources/source_store.dart';
 import 'filter.dart';
 import 'filter_edit_screen.dart';
@@ -65,6 +68,7 @@ class _FilterListScreenState extends State<FilterListScreen> {
 
   /// Saves every filter to a file chosen by the user.
   Future<void> _export() async {
+    final texts = AppLocalizations.of(context);
     // As in 2026-12-26_15-30: ":" is not allowed in file names.
     final time = DateTime.now()
         .toIso8601String()
@@ -75,42 +79,43 @@ class _FilterListScreenState extends State<FilterListScreen> {
       final uri = await FilePicker.saveFile(
         // The time makes each export a new file. android_file_picker before
         // 2.4.1 can leave the end of a longer old file when writing over it.
-        fileName: 'alert-hf-filtri-$time.json',
+        fileName: texts.exportFileName(time),
         bytes: encodeFilters(await widget.store.all()),
         mimeType: 'application/json',
       );
-      if (uri != null) _tell('Filtri esportati.');
+      if (uri != null) _tell(texts.filtersExported);
     } on Exception {
-      _tell('Impossibile salvare il file.');
+      _tell(texts.fileNotSaved);
     }
   }
 
   /// Reads a file chosen by the user and, if it is valid, adds its filters in
   /// the way the user prefers.
   Future<void> _import() async {
+    final texts = AppLocalizations.of(context);
     final List<Filter>? filters;
     try {
       filters = await _pickFilters();
-    } on FormatException catch (e) {
-      return _explainRefusal(e.message);
+    } on InvalidDataException catch (e) {
+      return _explainRefusal(texts, texts.invalidData(e));
     } on Exception {
-      return _explainRefusal('Impossibile leggere il file.');
+      return _explainRefusal(texts, texts.fileNotRead);
     }
     if (filters == null) return;
 
-    final replaceAll = await _askHowToImport(filters.length);
+    final replaceAll = await _askHowToImport(texts, filters.length);
     if (replaceAll == null) return;
     final unknown = await widget.store.import(filters, replaceAll: replaceAll);
     await _reload();
     if (unknown.isEmpty) {
-      _tell('Filtri importati: ${filters.length}.');
+      _tell(texts.filtersImported(filters.length));
     } else {
-      await _showUnknownSources(unknown);
+      await _showUnknownSources(texts, unknown);
     }
   }
 
   /// Returns the filters in a file chosen by the user, or null if the user
-  /// gives up. Throws a [FormatException] if the file is not valid.
+  /// gives up. Throws an [InvalidDataException] if the file is not valid.
   Future<List<Filter>?> _pickFilters() async {
     try {
       // Any type: some file managers don't recognize JSON and would grey it
@@ -126,31 +131,25 @@ class _FilterListScreenState extends State<FilterListScreen> {
 
   /// Asks whether to replace every filter (true) or merge (false). Returns null
   /// if the user gives up.
-  Future<bool?> _askHowToImport(int count) async {
+  Future<bool?> _askHowToImport(AppLocalizations texts, int count) async {
     if (!mounted) return null;
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Importa filtri'),
-        content: Text(
-          'Filtri nel file: $count.\n\n'
-          'Unisci: i tuoi filtri restano; a parità di nome vale quello del '
-          'file.\n\n'
-          'Sostituisci tutto: i tuoi filtri vengono eliminati e restano solo '
-          'quelli del file.',
-        ),
+        title: Text(texts.importTitle),
+        content: Text(texts.importChoice(count)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Annulla'),
+            child: Text(texts.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sostituisci tutto'),
+            child: Text(texts.replaceAll),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Unisci'),
+            child: Text(texts.merge),
           ),
         ],
       ),
@@ -158,21 +157,25 @@ class _FilterListScreenState extends State<FilterListScreen> {
   }
 
   /// Tells which sources of the imported filters are not on this phone.
-  Future<void> _showUnknownSources(Set<String> unknown) => _explain(
-    'Filtri importati',
-    'Queste fonti non ci sono su questo telefono e sono state ignorate:\n\n'
-        '${unknown.join('\n')}\n\n'
-        'Se vuoi usarle, aggiungile tra le fonti e sceglile nei filtri.',
+  Future<void> _showUnknownSources(
+    AppLocalizations texts,
+    Set<String> unknown,
+  ) => _explain(
+    texts,
+    texts.importedTitle,
+    texts.unknownSources(unknown.join('\n')),
   );
 
   /// Tells why a file was not imported.
-  Future<void> _explainRefusal(String reason) => _explain(
-    'File non importato',
-    '$reason\n\nI tuoi filtri non sono cambiati.',
-  );
+  Future<void> _explainRefusal(AppLocalizations texts, String reason) =>
+      _explain(texts, texts.refusedTitle, texts.fileRefused(reason));
 
   /// Shows a [message] until the user closes it.
-  Future<void> _explain(String title, String message) async {
+  Future<void> _explain(
+    AppLocalizations texts,
+    String title,
+    String message,
+  ) async {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -182,7 +185,7 @@ class _FilterListScreenState extends State<FilterListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Chiudi'),
+            child: Text(texts.close),
           ),
         ],
       ),
@@ -197,57 +200,57 @@ class _FilterListScreenState extends State<FilterListScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Filtri'),
-      actions: [
-        PopupMenuButton<VoidCallback>(
-          onSelected: (action) => action(),
-          itemBuilder: (_) => [
-            PopupMenuItem(value: _export, child: const Text('Esporta')),
-            PopupMenuItem(value: _import, child: const Text('Importa')),
-          ],
-        ),
-      ],
-    ),
-    floatingActionButton: FloatingActionButton(
-      onPressed: _edit,
-      tooltip: 'Nuovo filtro',
-      child: const Icon(Icons.add),
-    ),
-    body: switch (_filters) {
-      null => const Center(child: CircularProgressIndicator()),
-      [] => const Center(
-        child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Text(
-            'Nessun filtro. Tocca + per scegliere un nome da seguire.',
-            textAlign: TextAlign.center,
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(texts.filters),
+        actions: [
+          PopupMenuButton<VoidCallback>(
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: _export, child: Text(texts.exportFilters)),
+              PopupMenuItem(value: _import, child: Text(texts.importFilters)),
+            ],
           ),
-        ),
-      ),
-      final filters => ListView(
-        // Room for the button, which would cover the last switch.
-        padding: const EdgeInsets.only(bottom: 88),
-        children: [
-          for (final filter in filters)
-            ListTile(
-              title: Text(filter.name),
-              subtitle: Text(
-                filter.sources?.isEmpty ?? false
-                    ? 'Nessuna fonte: scegline almeno una.'
-                    : filter.keywords.join(', '),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: Switch(
-                value: filter.active,
-                onChanged: (active) => _setActive(filter, active),
-              ),
-              onTap: () => _edit(filter),
-            ),
         ],
       ),
-    },
-  );
+      floatingActionButton: FloatingActionButton(
+        onPressed: _edit,
+        tooltip: texts.newFilter,
+        child: const Icon(Icons.add),
+      ),
+      body: switch (_filters) {
+        null => const Center(child: CircularProgressIndicator()),
+        [] => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(texts.noFilters, textAlign: TextAlign.center),
+          ),
+        ),
+        final filters => ListView(
+          // Room for the button, which would cover the last switch.
+          padding: const EdgeInsets.only(bottom: 88),
+          children: [
+            for (final filter in filters)
+              ListTile(
+                title: Text(filter.name),
+                subtitle: Text(
+                  filter.sources?.isEmpty ?? false
+                      ? texts.filterWithoutSources
+                      : filter.keywords.join(', '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Switch(
+                  value: filter.active,
+                  onChanged: (active) => _setActive(filter, active),
+                ),
+                onTap: () => _edit(filter),
+              ),
+          ],
+        ),
+      },
+    );
+  }
 }

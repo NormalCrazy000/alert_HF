@@ -217,12 +217,10 @@ Future<Parsed> _parse(
     return switch (await port.first.timeout(timeout)) {
       final Parsed parsed => parsed,
       final SourceException e => throw e,
-      _ => throw const SourceException('Impossibile leggere la risposta.'),
+      _ => throw const SourceException(SourceProblem.unreadable),
     };
   } on TimeoutException {
-    throw const SourceException(
-      'La risposta richiede troppo tempo di lettura.',
-    );
+    throw const SourceException(SourceProblem.parsingTooSlow);
   } finally {
     isolate.kill(priority: Isolate.immediate);
     port.close();

@@ -35,11 +35,59 @@ class News {
   final List<String> cves;
 }
 
-/// Thrown when a source can't be read.
+/// Why a source can't be read.
+///
+/// The names are written in the database: renaming one needs a migration.
+enum SourceProblem {
+  /// The server didn't answer in time.
+  tooSlow,
+
+  /// There is no connection to the server.
+  unreachable,
+
+  /// The address, or one it redirects to, is not HTTPS.
+  notHttps,
+
+  /// It redirects to an address without a server.
+  badRedirect,
+
+  /// The address is of the local network.
+  localNetwork,
+
+  /// It redirects too many times.
+  tooManyRedirects,
+
+  /// The server answered with the HTTP code in the detail.
+  httpError,
+
+  /// The answer is a file of the type in the detail.
+  wrongType,
+
+  /// The answer is over 10 MB.
+  tooLarge,
+
+  /// The answer is not what the source should send.
+  badFormat,
+
+  /// The answer is XML, but not a feed.
+  notFeed,
+
+  /// The parser died, as when the memory is over.
+  unreadable,
+
+  /// The answer keeps the parser busy for too long.
+  parsingTooSlow,
+}
+
+/// Thrown when a source can't be read. It has no words for the user: the
+/// screens write them, in the language of the phone.
 class SourceException implements Exception {
-  /// Creates an exception with a [message] for the user.
-  const SourceException(this.message);
+  /// Creates the exception for this [problem].
+  const SourceException(this.problem, [this.detail = '']);
 
   /// Why the source can't be read.
-  final String message;
+  final SourceProblem problem;
+
+  /// The code or type it is about, or empty if [problem] needs none.
+  final String detail;
 }

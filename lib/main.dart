@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import 'data/database.dart';
 import 'filters/filter_store.dart';
 import 'home_screen.dart';
+import 'l10n/app_localizations.dart';
 import 'sources/downloader.dart';
 import 'sources/network.dart';
 import 'sources/source_reader.dart';
@@ -22,7 +23,7 @@ Future<void> main() async {
   );
 }
 
-/// The app, in Italian whatever the language of the phone.
+/// The app, in Italian if the phone is in Italian and in English otherwise.
 class AlertHfApp extends StatelessWidget {
   /// Creates the app on its data.
   const AlertHfApp({
@@ -44,9 +45,17 @@ class AlertHfApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Alert HF',
-    locale: const Locale('it'),
-    supportedLocales: const [Locale('it')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    // Flutter would also look at the other languages the user knows, and show
+    // Italian on a phone in German.
+    localeListResolutionCallback: (languages, _) =>
+        Locale(languages?.firstOrNull?.languageCode == 'it' ? 'it' : 'en'),
+    // Not AppLocalizations.localizationsDelegates: it has the Material texts of
+    // Flutter, while the widgets here look for those of material_ui.
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
     theme: ThemeData(colorSchemeSeed: Colors.indigo),
     darkTheme: ThemeData(
       colorSchemeSeed: Colors.indigo,

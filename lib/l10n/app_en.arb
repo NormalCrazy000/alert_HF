@@ -1,0 +1,241 @@
+{
+  "@@locale": "en",
+  "filters": "Filters",
+  "sources": "Sources",
+  "cancel": "Cancel",
+  "close": "Close",
+  "delete": "Delete",
+  "save": "Save",
+  "name": "Name",
+  "deleteQuestion": "Delete \"{name}\"?",
+  "@deleteQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "severityLow": "Low",
+  "severityMedium": "Medium",
+  "severityHigh": "High",
+  "severityCritical": "Critical",
+  "googleNotice": "The words to look for in your active filters are sent to Google.",
+  "noFilters": "No filters. Tap + to choose a name to follow.",
+  "filterWithoutSources": "No source: choose at least one.",
+  "exportFilters": "Export",
+  "importFilters": "Import",
+  "exportFileName": "alert-hf-filters-{time}.json",
+  "@exportFileName": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "filtersExported": "Filters exported.",
+  "fileNotSaved": "The file can't be saved.",
+  "fileNotRead": "The file can't be read.",
+  "importTitle": "Import filters",
+  "importChoice": "Filters in the file: {count}.\n\nMerge: your filters stay; if two have the same name, the one in the file wins.\n\nReplace all: your filters are deleted and only those in the file are left.",
+  "@importChoice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "merge": "Merge",
+  "replaceAll": "Replace all",
+  "filtersImported": "Filters imported: {count}.",
+  "@filtersImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importedTitle": "Filters imported",
+  "unknownSources": "These sources are not on this phone and were ignored:\n\n{list}\n\nTo use them, add them to the sources and choose them in the filters.",
+  "@unknownSources": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedTitle": "File not imported",
+  "fileRefused": "{reason}\n\nYour filters have not changed.",
+  "@fileRefused": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "newFilter": "New filter",
+  "editFilter": "Edit filter",
+  "nameTaken": "There is already a filter with this name.",
+  "keywords": "Words to look for",
+  "keywordsHelp": "One per line: any of them is enough for an alert.",
+  "excluded": "Words to exclude",
+  "excludedHelp": "One per line: news with any of them is ignored.",
+  "minSeverity": "Minimum severity",
+  "minSeverityHelp": "News without a severity gets through anyway.",
+  "anySeverity": "Any",
+  "filterActive": "Active",
+  "allSources": "All sources",
+  "chooseSource": "Choose at least one source.",
+  "sourceOff": "Off",
+  "newSource": "New source",
+  "editSource": "Edit source",
+  "restoreDefaults": "Restore defaults",
+  "restoreQuestion": "Put the default sources back to their initial state and interval?",
+  "restore": "Restore",
+  "neverChecked": "Never checked",
+  "lastSuccess": "Last successful check: {time}",
+  "@lastSuccess": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "address": "Address",
+  "addressHelp": "An RSS, Atom or RDF feed, with https://",
+  "addressTaken": "There is already a source with this address.",
+  "interval": "Interval in seconds",
+  "intervalHelp": "At least {min}. Leave empty for the general one, {general}.",
+  "@intervalHelp": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "general": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceActive": "Active",
+  "trySource": "Try source",
+  "newsReceived": "News received: {count}",
+  "@newsReceived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newsSeverity": "Severity: {severity}",
+  "@newsSeverity": {
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "noNews": "The source answers, but has no news.",
+  "noGoogleNews": "The source has no news. It looks for the words of the filters: at least one active filter must use it.",
+  "unexpectedError": "Unexpected error.",
+  "nameMissing": "The name is required.",
+  "keywordMissing": "At least one word to look for is needed.",
+  "wordWithoutLetters": "\"{word}\" has no letters or numbers.",
+  "@wordWithoutLetters": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "addressInvalid": "Enter a full address that starts with https://",
+  "intervalTooShort": "The minimum is {min} seconds.",
+  "@intervalTooShort": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "fileTooLarge": "The file is over 1 MB.",
+  "fileNotJson": "The file is not valid JSON.",
+  "fileWithoutFilters": "The file has no Alert HF filters.",
+  "versionUnsupported": "The field \"version\" is missing or has an unsupported version.",
+  "filterProblem": "Filter {number}: {problem}",
+  "@filterProblem": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "nameRepeated": "The name \"{name}\" is repeated.",
+  "@nameRepeated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notAnObject": "It is not a JSON object.",
+  "severityUnknown": "The severity \"{severity}\" is unknown.",
+  "@severityUnknown": {
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldNotTexts": "The field \"{field}\" must contain only text.",
+  "@fieldNotTexts": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldInvalid": "The field \"{field}\" is missing or not valid.",
+  "@fieldInvalid": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldUnknown": "The field \"{field}\" is unknown.",
+  "@fieldUnknown": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceTooSlow": "The source did not answer in time.",
+  "sourceUnreachable": "The source can't be reached.",
+  "sourceNotHttps": "Only HTTPS addresses are allowed.",
+  "sourceBadRedirect": "The source redirects to an address that is not valid.",
+  "sourceLocalNetwork": "The address leads to the local network: this is not allowed.",
+  "sourceTooManyRedirects": "Too many redirects.",
+  "sourceHttpError": "The source answered with error {code}.",
+  "@sourceHttpError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceWrongType": "The source sent a file of type {type}.",
+  "@sourceWrongType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceTooLarge": "The answer is over 10 MB.",
+  "sourceBadFormat": "The answer is not in the expected format.",
+  "sourceNotFeed": "It is not an RSS, Atom or RDF feed.",
+  "sourceUnreadable": "The answer can't be read.",
+  "sourceParsingTooSlow": "The answer takes too long to read."
+}

@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../forms.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../sources/source.dart';
-import '../sources/source_list_screen.dart';
 import '../sources/source_store.dart';
 import 'filter.dart';
 import 'filter_store.dart';
@@ -103,8 +104,9 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
   Future<void> _delete() async {
     final confirmed = await confirm(
       context,
-      question: 'Eliminare "${widget.filter!.name}"?',
-      action: 'Elimina',
+      question: AppLocalizations.of(context)
+          .deleteQuestion(widget.filter!.name),
+      action: AppLocalizations.of(context).delete,
     );
     if (!confirmed) return;
     await widget.store.delete(widget.filter!.id!);
@@ -120,14 +122,15 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
           (_allSources || _chosen.contains(s.key)),
     );
     return FormField<void>(
-      validator: (_) =>
-          _allSources || _chosen.isNotEmpty ? null : 'Scegli almeno una fonte.',
+      validator: (_) => _allSources || _chosen.isNotEmpty
+          ? null
+          : AppLocalizations.of(context).chooseSource,
       builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Tutte le fonti'),
+            title: Text(AppLocalizations.of(context).allSources),
             value: _allSources,
             onChanged: (value) => setState(() => _allSources = value),
           ),
@@ -141,7 +144,9 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(source.name),
-                subtitle: source.active ? null : const Text('Spenta'),
+                subtitle: source.active
+                    ? null
+                    : Text(AppLocalizations.of(context).sourceOff),
                 value: _chosen.contains(source.key),
                 onChanged: (chosen) => setState(
                   () => chosen!
@@ -149,95 +154,102 @@ class _FilterEditScreenState extends State<FilterEditScreen> {
                       : _chosen.remove(source.key),
                 ),
               ),
-          if (sendsToGoogle) const Text(googleNotice),
+          if (sendsToGoogle) Text(AppLocalizations.of(context).googleNotice),
         ],
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.filter == null ? 'Nuovo filtro' : 'Modifica filtro'),
-      actions: [
-        if (widget.filter != null)
-          IconButton(
-            onPressed: _delete,
-            tooltip: 'Elimina',
-            icon: const Icon(Icons.delete_outline),
-          ),
-        TextButton(onPressed: _save, child: const Text('Salva')),
-      ],
-    ),
-    body: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          spacing: 16,
-          children: [
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Nome'),
-              validator: (value) => value == _takenName
-                  ? 'Esiste già un filtro con questo nome.'
-                  : errorOf(() => Filter(name: value!, keywords: ['x'])),
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.filter == null ? texts.newFilter : texts.editFilter),
+        actions: [
+          if (widget.filter != null)
+            IconButton(
+              onPressed: _delete,
+              tooltip: texts.delete,
+              icon: const Icon(Icons.delete_outline),
             ),
-            TextFormField(
-              controller: _keywords,
-              decoration: const InputDecoration(
-                labelText: 'Parole da cercare',
-                helperText: 'Una per riga: ne basta una per l\'avviso.',
+          TextButton(onPressed: _save, child: Text(texts.save)),
+        ],
+      ),
+      body: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            spacing: 16,
+            children: [
+              TextFormField(
+                controller: _name,
+                decoration: InputDecoration(labelText: texts.name),
+                validator: (value) => value == _takenName
+                    ? texts.nameTaken
+                    : errorOf(
+                        context,
+                        () => Filter(name: value!, keywords: ['x']),
+                      ),
               ),
-              minLines: 2,
-              maxLines: 6,
-              validator: (value) => errorOf(
-                () => Filter(name: 'x', keywords: LineSplitter.split(value!)),
-              ),
-            ),
-            TextFormField(
-              controller: _excluded,
-              decoration: const InputDecoration(
-                labelText: 'Parole da escludere',
-                helperText:
-                    'Una per riga: se ce n\'è una, la notizia è ignorata.',
-              ),
-              minLines: 2,
-              maxLines: 6,
-              validator: (value) => errorOf(
-                () => Filter(
-                  name: 'x',
-                  keywords: ['x'],
-                  excluded: LineSplitter.split(value!),
+              TextFormField(
+                controller: _keywords,
+                decoration: InputDecoration(
+                  labelText: texts.keywords,
+                  helperText: texts.keywordsHelp,
+                ),
+                minLines: 2,
+                maxLines: 6,
+                validator: (value) => errorOf(
+                  context,
+                  () => Filter(name: 'x', keywords: LineSplitter.split(value!)),
                 ),
               ),
-            ),
-            DropdownButtonFormField<Severity?>(
-              initialValue: _minSeverity,
-              decoration: const InputDecoration(
-                labelText: 'Gravità minima',
-                helperText: 'Le notizie senza gravità passano comunque.',
-              ),
-              items: [
-                const DropdownMenuItem(child: Text('Qualsiasi')),
-                for (final severity in Severity.values)
-                  DropdownMenuItem(
-                    value: severity,
-                    child: Text(severity.label),
+              TextFormField(
+                controller: _excluded,
+                decoration: InputDecoration(
+                  labelText: texts.excluded,
+                  helperText: texts.excludedHelp,
+                ),
+                minLines: 2,
+                maxLines: 6,
+                validator: (value) => errorOf(
+                  context,
+                  () => Filter(
+                    name: 'x',
+                    keywords: ['x'],
+                    excluded: LineSplitter.split(value!),
                   ),
-              ],
-              onChanged: (value) => _minSeverity = value,
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Attivo'),
-              value: _active,
-              onChanged: (value) => setState(() => _active = value),
-            ),
-            _sourceChoice(),
-          ],
+                ),
+              ),
+              DropdownButtonFormField<Severity?>(
+                initialValue: _minSeverity,
+                decoration: InputDecoration(
+                  labelText: texts.minSeverity,
+                  helperText: texts.minSeverityHelp,
+                ),
+                items: [
+                  DropdownMenuItem(child: Text(texts.anySeverity)),
+                  for (final severity in Severity.values)
+                    DropdownMenuItem(
+                      value: severity,
+                      child: Text(texts.severity(severity)),
+                    ),
+                ],
+                onChanged: (value) => _minSeverity = value,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(texts.filterActive),
+                value: _active,
+                onChanged: (value) => setState(() => _active = value),
+              ),
+              _sourceChoice(),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

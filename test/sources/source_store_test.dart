@@ -1,6 +1,8 @@
 import 'package:alert_hf/data/database.dart';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_store.dart';
+import 'package:alert_hf/invalid_data.dart';
+import 'package:alert_hf/sources/news.dart';
 import 'package:alert_hf/sources/source.dart';
 import 'package:alert_hf/sources/source_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,9 +104,16 @@ void main() {
     final id = (await byKey('nvd')).id!;
     final time = DateTime.utc(2026, 12, 26, 10);
     await store.recordSuccess(id, time);
-    await store.recordError(id, 'Rotta');
+    await store.recordError(
+      id,
+      const SourceException(SourceProblem.wrongType, 'image/png'),
+    );
     var nvd = await byKey('nvd');
-    expect((nvd.lastSuccess, nvd.error), (time, 'Rotta'));
+    expect(nvd.lastSuccess, time);
+    expect(
+      (nvd.error?.problem, nvd.error?.detail),
+      (SourceProblem.wrongType, 'image/png'),
+    );
 
     await store.recordSuccess(id, time);
     nvd = await byKey('nvd');
@@ -142,7 +151,7 @@ void main() {
       ]) {
         expect(
           () => Source.custom(name: 'x', url: url),
-          throwsFormatException,
+          throwsA(isA<InvalidDataException>()),
           reason: url,
         );
       }
@@ -150,10 +159,13 @@ void main() {
 
     test('goes with a name and an interval of at least 60 seconds', () {
       const url = 'https://example.org';
-      expect(() => Source.custom(name: ' ', url: url), throwsFormatException);
+      expect(
+        () => Source.custom(name: ' ', url: url),
+        throwsA(isA<InvalidDataException>()),
+      );
       expect(
         () => Source.custom(name: 'x', url: url, interval: 59),
-        throwsFormatException,
+        throwsA(isA<InvalidDataException>()),
       );
       expect(Source.custom(name: 'x', url: url, interval: 60).interval, 60);
     });

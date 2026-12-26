@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:alert_hf/data/database.dart';
 import 'package:alert_hf/filters/filter_store.dart';
+import 'package:alert_hf/sources/source_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -51,6 +52,22 @@ void main() {
     db = await openAppDatabase(databaseFactoryFfi, path);
     final filter = (await FilterStore(db).all()).single;
     expect((filter.name, filter.sources), ('Nexi', null));
+    await db.close();
+  });
+
+  test('errors written in Italian by an older version are dropped', () async {
+    var db = await openAppDatabase(
+      databaseFactoryFfi,
+      path,
+      steps: migrations.take(2).toList(),
+    );
+    await db.update('sources', {'error': 'Guasto', 'last_success': 1});
+    await db.close();
+
+    db = await openAppDatabase(databaseFactoryFfi, path);
+    final source = (await SourceStore(db).all()).first;
+    expect(source.error, isNull);
+    expect(source.lastSuccess, isNotNull);
     await db.close();
   });
 

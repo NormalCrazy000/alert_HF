@@ -91,6 +91,11 @@ const migrations = [
     )
     ''',
   ],
+  [
+    // Errors were stored in Italian words. Now they are the name of a
+    // SourceProblem, a space and its detail, to be shown in any language.
+    'UPDATE sources SET error = NULL',
+  ],
 ];
 
 /// Opens the database at [path], creating or updating it as needed.

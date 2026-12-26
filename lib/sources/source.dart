@@ -1,3 +1,6 @@
+import '../invalid_data.dart';
+import 'news.dart';
+
 /// How the answers of a source are asked for and read.
 ///
 /// The names are written in the database: renaming one needs a migration.
@@ -42,8 +45,8 @@ class Source {
 
   /// Creates a feed added by the user.
   ///
-  /// Throws a [FormatException], with a message for the user, if the name is
-  /// missing, [url] is not a whole HTTPS address or [interval] is too short.
+  /// Throws an [InvalidDataException] if the name is missing, [url] is not a
+  /// whole HTTPS address or [interval] is too short.
   factory Source.custom({
     int? id,
     required String name,
@@ -52,7 +55,7 @@ class Source {
     int? interval,
   }) {
     if (name.trim().isEmpty) {
-      throw const FormatException('Il nome è obbligatorio.');
+      throw const InvalidDataException(InvalidData.nameMissing);
     }
     final uri = Uri.tryParse(url.trim());
     if (uri == null ||
@@ -61,12 +64,10 @@ class Source {
         // A space or another character that no server name has.
         uri.host.contains('%') ||
         uri.userInfo.isNotEmpty) {
-      throw const FormatException(
-        'Serve un indirizzo completo che inizia con https://',
-      );
+      throw const InvalidDataException(InvalidData.addressInvalid);
     }
     if (interval != null && interval < minInterval) {
-      throw const FormatException('Il minimo è $minInterval secondi.');
+      throw const InvalidDataException(InvalidData.intervalTooShort);
     }
     return Source(
       id: id,
@@ -108,5 +109,5 @@ class Source {
   final DateTime? lastSuccess;
 
   /// Why the last reading failed, or null if it didn't.
-  final String? error;
+  final SourceException? error;
 }
