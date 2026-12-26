@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    # A tampered version is usually found out within days: wait before proposing
+    # one. Security updates ignore this and arrive at once.
+    cooldown:
+      default-days: 30
