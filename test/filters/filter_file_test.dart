@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   /// A valid file as a JSON object, for tests to break one thing at a time.
   Map<String, Object?> validFile() => {
-    'version': 1,
+    'version': 2,
     'filters': [
       {
         'name': 'Nexi',
@@ -15,6 +15,7 @@ void main() {
         'keywords': ['nexi'],
         'excluded': <String>[],
         'minSeverity': null,
+        'sources': null,
       },
     ],
   };
@@ -40,7 +41,9 @@ void main() {
         keywords: ['nexi', 'data breach'],
         excluded: ['calcio'],
         minSeverity: Severity.critical,
+        sources: {'nvd', 'https://example.org/feed'},
       ),
+      Filter(name: 'Nessuna', keywords: ['a'], sources: {}),
       Filter(name: 'Ubuntu', keywords: ['ubuntu']),
     ];
     final read = decodeFilters(encodeFilters(filters));
@@ -51,7 +54,15 @@ void main() {
 
   test('the exported file states its version', () {
     final json = jsonDecode(utf8.decode(encodeFilters([]))) as Map;
-    expect(json, {'version': 1, 'filters': <Object?>[]});
+    expect(json, {'version': 2, 'filters': <Object?>[]});
+  });
+
+  test('reads version 1 files, made before filters had sources', () {
+    final file = validFile()..['version'] = 1;
+    // There "sources" was not a field yet.
+    expect(() => decode(file), rejectedFor('sources'));
+    ((file['filters'] as List).single as Map).remove('sources');
+    expect(decode(file).single.sources, isNull);
   });
 
   test('rejects files that are not JSON text', () {
@@ -75,7 +86,7 @@ void main() {
       rejectedFor('version'),
     );
     expect(
-      () => decode({...validFile(), 'version': 2}),
+      () => decode({...validFile(), 'version': 3}),
       rejectedFor('version'),
     );
     expect(
@@ -97,6 +108,8 @@ void main() {
       ('excluded', [null]),
       ('minSeverity', 'enorme'),
       ('minSeverity', 2),
+      ('sources', 'nvd'),
+      ('sources', [1]),
       ('exclude', ['typo']),
     ]) {
       final file = validFile();

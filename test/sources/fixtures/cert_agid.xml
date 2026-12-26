@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>CERT-AGID</title>
+	<atom:link href="https://cert-agid.gov.it/feed/" rel="self" type="application/rss+xml" />
+	<link>https://cert-agid.gov.it</link>
+	<description>Computer Emergency Response Team - AGID</description>
+	<lastBuildDate>Thu, 24 Dec 2026 11:14:24 +0000</lastBuildDate>
+	<language>it-IT</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.2</generator>
+	<item>
+		<title>Sintesi riepilogativa delle campagne malevole nella settimana del 19 – 24 Dicembre</title>
+		<link>https://cert-agid.gov.it/news/sintesi-riepilogativa-delle-campagne-malevole-nella-settimana-del-19-24-dicembre/</link>
+		
+		<dc:creator><![CDATA[CERT-AGID]]></dc:creator>
+		<pubDate>Thu, 24 Dec 2026 11:14:23 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Notizie]]></category>
+		<category><![CDATA[Phishing]]></category>
+		<category><![CDATA[riepilogo]]></category>
+		<guid isPermaLink="false">https://cert-agid.gov.it/?p=16285</guid>
+
+					<description><![CDATA[In questa settimana, più breve per via delle festività natalizie, il CERT-AGID ha individuato e analizzato, nello scenario italiano di propria competenza, 85 campagne malevole: 71 erano rivolte espressamente a obiettivi italiani, mentre le restanti 14, di natura generica, hanno comunque interessato il nostro Paese. Agli enti accreditati sono stati messi a disposizione i 1159 indicatori di compromissione (IoC) emersi dalle analisi.]]></description>
+		
+		
+		
+			</item>
+		<item>
+		<title>BTMob RAT diffuso via SMS attraverso un falso sito della Regione Toscana</title>
+		<link>https://cert-agid.gov.it/news/btmob-rat-diffuso-via-sms-attraverso-un-falso-sito-della-regione-toscana/</link>
+		
+		<dc:creator><![CDATA[CERT-AGID]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 13:13:21 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Notizie]]></category>
+		<category><![CDATA[BTMob RAT]]></category>
+		<category><![CDATA[Regione Toscana]]></category>
+		<guid isPermaLink="false">https://cert-agid.gov.it/?p=16273</guid>
+
+					<description><![CDATA[Il CERT-AGID ha ricevuto una segnalazione relativa a una campagna di smishing che sfrutta il nome della Regione Toscana e dell'applicazione Toscana Salute per distribuire malware destinato ai dispositivi Android.
+
+La vittima riceve un SMS contenente un collegamento a una pagina web fraudolenta che riproduce l'aspetto del portale istituzionale della Regione Toscana, utilizzandone il logo, i contenuti grafici e i riferimenti ai servizi sanitari regionali.]]></description>
+		
+		
+		
+			</item>
+		
+	</channel>
+</rss>

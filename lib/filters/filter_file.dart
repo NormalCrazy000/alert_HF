@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'filter.dart';
 
-/// The version written in exported files, and the only one that can be read.
-const _version = 1;
+/// The version written in exported files. Version 1, without the sources, can
+/// still be read.
+const _version = 2;
 
 /// The largest file accepted, 1 MB.
 const maxFileBytes = 1024 * 1024;
@@ -46,7 +47,8 @@ List<Filter> decodeFilters(List<int> bytes) {
   if (json is! Map<String, Object?>) {
     throw const FormatException('Il file non contiene filtri di Alert HF.');
   }
-  if (json['version'] != _version) {
+  final version = json['version'];
+  if (version != 1 && version != _version) {
     throw const FormatException(
       'Il campo "version" manca o indica una versione non supportata.',
     );
@@ -57,7 +59,7 @@ List<Filter> decodeFilters(List<int> bytes) {
   final filters = <Filter>[];
   for (final (index, item) in _field<List<Object?>>(json, 'filters').indexed) {
     try {
-      final filter = _decodeFilter(item);
+      final filter = _decodeFilter(item, hasSources: version != 1);
       if (!names.add(filter.nameKey)) {
         throw FormatException('il nome "${filter.name}" è ripetuto.');
       }
@@ -69,17 +71,19 @@ List<Filter> decodeFilters(List<int> bytes) {
   return filters;
 }
 
-/// Reads one filter of the file.
-Filter _decodeFilter(Object? json) {
+/// Reads one filter of the file. In version 1 files it has no sources and uses
+/// them all.
+Filter _decodeFilter(Object? json, {required bool hasSources}) {
   if (json is! Map<String, Object?>) {
     throw const FormatException('non è un oggetto JSON.');
   }
-  _refuseUnknownFields(json, const {
+  _refuseUnknownFields(json, {
     'name',
     'active',
     'keywords',
     'excluded',
     'minSeverity',
+    if (hasSources) 'sources',
   });
   final severity = _field<String?>(json, 'minSeverity');
   if (severity != null && !Severity.values.any((s) => s.name == severity)) {
@@ -88,14 +92,15 @@ Filter _decodeFilter(Object? json) {
   return Filter(
     name: _field(json, 'name'),
     active: _field(json, 'active'),
-    keywords: _words(json, 'keywords'),
-    excluded: _words(json, 'excluded'),
+    keywords: _texts(json, 'keywords'),
+    excluded: _texts(json, 'excluded'),
     minSeverity: severity == null ? null : Severity.values.byName(severity),
+    sources: json['sources'] == null ? null : _texts(json, 'sources').toSet(),
   );
 }
 
-/// Returns the list of words in the field [name] of [json].
-List<String> _words(Map<String, Object?> json, String name) {
+/// Returns the list of texts in the field [name] of [json].
+List<String> _texts(Map<String, Object?> json, String name) {
   final list = _field<List<Object?>>(json, name);
   if (list.any((word) => word is! String)) {
     throw FormatException('il campo "$name" deve contenere solo testi.');

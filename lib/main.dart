@@ -2,23 +2,44 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'data/database.dart';
-import 'filters/filter_list_screen.dart';
 import 'filters/filter_store.dart';
+import 'home_screen.dart';
+import 'sources/downloader.dart';
+import 'sources/network.dart';
+import 'sources/source_reader.dart';
+import 'sources/source_store.dart';
 
 /// Opens the database and starts the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = await openAppDatabase(databaseFactory, 'alert_hf.db');
-  runApp(AlertHfApp(store: FilterStore(db)));
+  runApp(
+    AlertHfApp(
+      filters: FilterStore(db),
+      sources: SourceStore(db),
+      reader: SourceReader(Downloader(publicClient())),
+    ),
+  );
 }
 
 /// The app, in Italian whatever the language of the phone.
 class AlertHfApp extends StatelessWidget {
-  /// Creates the app on the filters in [store].
-  const AlertHfApp({super.key, required this.store});
+  /// Creates the app on its data.
+  const AlertHfApp({
+    super.key,
+    required this.filters,
+    required this.sources,
+    required this.reader,
+  });
 
   /// Where the filters are.
-  final FilterStore store;
+  final FilterStore filters;
+
+  /// Where the sources are.
+  final SourceStore sources;
+
+  /// What reads the sources.
+  final SourceReader reader;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -31,6 +52,6 @@ class AlertHfApp extends StatelessWidget {
       colorSchemeSeed: Colors.indigo,
       brightness: Brightness.dark,
     ),
-    home: FilterListScreen(store: store),
+    home: HomeScreen(filters: filters, sources: sources, reader: reader),
   );
 }
