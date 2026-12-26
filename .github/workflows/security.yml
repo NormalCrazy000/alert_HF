@@ -1,0 +1,61 @@
+# Known vulnerabilities in what goes into the APK: see "Vulnerabilities" in
+# the README.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Every morning, in UTC: a new one can be published
+    # even if the code doesn't change.
+    - cron: '23 5 * * *'
+  # The release runs the same check: see release.yml.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  vulnerabilities:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Flutter
+        run: .github/scripts/install_flutter.sh
+      - run: flutter pub get --enforce-lockfile
+      - name: List the Android libraries
+        run: |
+          # Writes the Gradle wrapper, which is not in the repository.
+          flutter build apk --config-only
+          cd android
+          ./gradlew --init-script ../.github/scripts/lock_android.gradle \
+            :app:lockLibraries --write-locks
+      # Dependabot doesn't see these two: to update them, change the version and
+      # the SHA-256 together, 30 days after the release.
+      - name: Install osv-scanner and Trivy
+        env:
+          OSV_SCANNER_VERSION: 2.7.1
+          OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+          TRIVY_VERSION: 0.76.2
+          TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+        run: |
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          curl -sSfL --retry 3 -o osv-scanner "https://github.com/google/osv-scanner/releases/download/v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          curl -sSfL --retry 3 -o trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          # Strict: a hash copied badly must stop it too, not only warn.
+          sha256sum --strict -c <<END
+          $OSV_SCANNER_SHA256  osv-scanner
+          $TRIVY_SHA256  trivy.tar.gz
+          END
+          tar xzf trivy.tar.gz trivy
+          chmod +x osv-scanner
+          echo "$PWD" >>"$GITHUB_PATH"
+      - run: .github/scripts/check_vulnerabilities.sh android/app/gradle.lockfile

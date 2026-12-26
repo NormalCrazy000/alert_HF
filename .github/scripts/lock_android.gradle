@@ -1,0 +1,21 @@
+// Adds the task :app:lockLibraries: with --write-locks, Gradle writes the
+// Android libraries that go into the APK in android/app/gradle.lockfile,
+// without changing the files of the project.
+allprojects {
+    if (path == ':app') {
+        // The desugaring library is in a list of its own, but goes into the APK too.
+        def lists = ['releaseRuntimeClasspath', 'coreLibraryDesugaring']
+        configurations.configureEach {
+            if (name in lists) {
+                resolutionStrategy.activateDependencyLocking()
+            }
+        }
+        tasks.register('lockLibraries') {
+            doLast {
+                // Fails if a library can't be found. The task "dependencies"
+                // doesn't, and would leave it out of the list in silence.
+                lists.each { configurations.getByName(it).resolvedConfiguration.rethrowFailure() }
+            }
+        }
+    }
+}

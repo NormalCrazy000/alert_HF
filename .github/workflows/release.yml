@@ -13,6 +13,9 @@ jobs:
   check:
     uses: ./.github/workflows/check.yml
 
+  security:
+    uses: ./.github/workflows/security.yml
+
   version:
     runs-on: ubuntu-24.04
     steps:
@@ -24,7 +27,7 @@ jobs:
       - run: .github/scripts/check_version.sh "$GITHUB_REF_NAME"
 
   sign:
-    needs: [check, version]
+    needs: [check, security, version]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

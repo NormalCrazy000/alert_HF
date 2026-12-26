@@ -132,7 +132,7 @@ keyPassword=…
 
 ## Releasing
 
-GitHub Actions checks every push on `main` and every pull request: format, analysis and tests. On a version tag it repeats the checks, then builds the signed APK and publishes it in a [Release](https://github.com/NormalCrazy000/alert_HF/releases) with its SHA-256. If a step fails, nothing is published.
+GitHub Actions checks every push on `main` and every pull request: format, analysis and tests. It also looks for [known vulnerabilities](#vulnerabilities). On a version tag it repeats all of this, then builds the signed APK and publishes it in a [Release](https://github.com/NormalCrazy000/alert_HF/releases) with its SHA-256. If a step fails, nothing is published.
 
 ### Only once
 
@@ -193,3 +193,39 @@ In the repository settings on GitHub, "Dependabot alerts" and "Dependabot securi
 Before accepting a pull request, wait for its checks to pass. If you update a library by hand, check the release date yourself on [pub.dev](https://pub.dev), or on GitHub for an action: Dependabot doesn't block versions that are too recent.
 
 Only two exceptions to the 30 days are allowed, to be noted here: versions required by Flutter and security fixes. At the moment there are none.
+
+### Vulnerabilities
+
+Three scans look for known vulnerabilities (CVEs) in the libraries:
+
+| Scan | Libraries | When | If it finds one |
+|---|---|---|---|
+| `osv-scanner` | Dart and Android | every push on `main`, pull request and version tag, and every morning | the check fails and the Release doesn't start |
+| Trivy | Dart and Android | the same | the same |
+| Dependabot | Dart | on its own, on GitHub | it warns you and proposes the update, but stops nothing |
+
+The first two are in [.github/workflows/security.yml](.github/workflows/security.yml). They run only on GitHub, on `pubspec.lock` and on the Android libraries that Gradle puts in the APK, and fail whatever the severity. They also fail if they can't check: in that case run the job again.
+
+When a vulnerability is found, update the library: if it is an Android one, usually the Dart library that brings it. If there is no fix yet, or it doesn't concern the app, add an exception in both files, in the project folder, with the reason and an expiry at most 30 days away. After that date the check fails again.
+
+`osv-scanner.toml`:
+
+```toml
+[[IgnoredVulns]]
+id = "CVE-2026-0000"
+effectiveUntil = 2026-01-31
+reason = "Why it can wait"
+```
+
+`.trivyignore.yaml`:
+
+```yaml
+vulnerabilities:
+  - id: CVE-2026-0000
+    expired_at: 2026-01-31
+    statement: Why it can wait
+```
+
+Dependabot doesn't update `osv-scanner` and Trivy: now and then, change their version and SHA-256 in `security.yml` by hand, choosing a version released at least 30 days ago. The SHA-256 is in the checksums file of each release.
+
+Only published vulnerabilities are found, not mistakes in the code of the app, and Flutter itself is only partly covered: update it by hand. GitHub suspends the morning check after 60 days without activity in the repository: turn it on again from the Actions tab.
