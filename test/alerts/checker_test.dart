@@ -231,6 +231,48 @@ void main() {
       expect('${alert.news.link}', 'https://example.org/nuovo');
     });
 
+    test('of characters now dropped does not count', () async {
+      // As it was saved before they were dropped.
+      await db.update('alerts', {
+        'title': 'Attacco\uFEFF a \u202E\u2063Nexi',
+        'text': 'Te\u200Bsto',
+      });
+      reader.news = [news('1', severity: Severity.low)];
+      expect((await checker.check()).changed, 0);
+      final alert = await only();
+      expect(alert.state, AlertState.resolved);
+      expect(alert.changes, isEmpty);
+      expect((alert.news.title, alert.news.text), ('Attacco a Nexi', 'Testo'));
+    });
+
+    test(
+      'of what fits now that those characters are gone does not count',
+      () async {
+        // Long texts are cut: without a character there is room for another.
+        await db.update('alerts', {'text': 'Te\u200Bst'});
+        reader.news = [news('1', severity: Severity.low)];
+        expect((await checker.check()).changed, 0);
+        expect((await only()).news.text, 'Testo');
+        // From now on it does.
+        reader.news = [news('1', text: 'Testo nuovo', severity: Severity.low)];
+        expect((await checker.check()).changed, 1);
+      },
+    );
+
+    test('is kept without the characters now dropped', () async {
+      await db.update('alerts', {
+        'title': 'Attacco a \u202ENexi',
+        'text': 'Te\u200Bsto',
+      });
+      reader.news = [news('1', severity: Severity.high)];
+      expect((await checker.check()).changed, 1);
+      final before = (await only()).changes.single;
+      expect(
+        (before.title, before.text, before.severity),
+        ('Attacco a Nexi', 'Testo', Severity.low),
+      );
+    });
+
     test('is kept even if the words are gone from the news', () async {
       reader.news = [news('1', title: 'Smentito', severity: Severity.low)];
       expect((await checker.check()).changed, 1);

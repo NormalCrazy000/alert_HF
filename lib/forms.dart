@@ -25,18 +25,37 @@ void closeForm(BuildContext context) {
   }
 }
 
-/// Asks [question], with some [details] if needed, and returns whether the user
-/// chose [action].
+/// Asks [question], with a [warning] that stands out and some [details] if
+/// needed, and returns whether the user chose [action].
 Future<bool> confirm(
   BuildContext context, {
   required String question,
+  String? warning,
   String? details,
   required String action,
 }) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(question),
+        scrollable: true,
+        // The question can have the name of a site, as long as its owner wants:
+        // below it, the warning could end out of the screen.
+        title: warning == null
+            ? Text(question)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Text(
+                    warning,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(question),
+                ],
+              ),
         content: details == null ? null : Text(details),
         actions: [
           TextButton(

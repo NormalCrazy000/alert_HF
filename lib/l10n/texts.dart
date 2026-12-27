@@ -63,6 +63,7 @@ extension Texts on AppLocalizations {
     SourceProblem.unreachable => sourceUnreachable,
     SourceProblem.notHttps => sourceNotHttps,
     SourceProblem.badRedirect => sourceBadRedirect,
+    SourceProblem.otherSite => sourceOtherSite(e.detail),
     SourceProblem.localNetwork => sourceLocalNetwork,
     SourceProblem.tooManyRedirects => sourceTooManyRedirects,
     SourceProblem.httpError => sourceHttpError(e.detail),

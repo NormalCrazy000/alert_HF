@@ -93,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<void>(
         builder: (_) => AlertScreen(
           store: widget.alerts,
+          settings: widget.settings,
           id: id,
           checks: widget.background.results,
           closed: _closed,
@@ -109,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: switch (_section) {
         0 => AlertListScreen(
           store: widget.alerts,
+          settings: widget.settings,
           background: widget.background,
           closed: _closed,
         ),

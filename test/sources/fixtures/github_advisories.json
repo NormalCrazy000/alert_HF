@@ -1,0 +1,325 @@
+[
+ {
+  "ghsa_id": "GHSA-q57w-g8rw-8595",
+  "cve_id": "CVE-2026-86600",
+  "url": "https://api.github.com/advisories/GHSA-q57w-g8rw-8595",
+  "html_url": "https://github.com/advisories/GHSA-q57w-g8rw-8595",
+  "summary": "Snowflake drivers: Workload identity attestation generated before login host validation",
+  "description": "In affected Snowflake drivers, WORKLOAD_IDENTITY authentication requests a cloud workload-identity token and attaches it to the login request without verifying that the configured host is a Snowflake endpoint. An attacker who can modify the connection configuration can cause the driver to mint a fresh attestation and send it to a host they control. The captured token can be replayed to Snowflake for its remaining lifetime in accounts where that workload identity is already registered. On Azure, the token audience is also taken from connection configuration. Combined with an attacker-controlled host, the driver can request a Managed Identity access token scoped to a non-Snowflake Azure resource and deliver it to the attacker. That path is the only case in which impact extends beyond Snowflake; it is bounded by the token lifetime and the managed identity’s permissions. Successful exploitation requires WORKLOAD_IDENTITY authentication on a workload that already has an ambient cloud identity. Patched driver versions restrict this authenticator to recognized Snowflake hosts. Users must manually upgrade.",
+  "type": "reviewed",
+  "severity": "high",
+  "repository_advisory_url": "https://api.github.com/repos/snowflakedb/snowflake-connector-nodejs/security-advisories/GHSA-q57w-g8rw-8595",
+  "source_code_location": "https://github.com/snowflakedb/snowflake-connector-nodejs",
+  "identifiers": [
+   {
+    "value": "GHSA-q57w-g8rw-8595",
+    "type": "GHSA"
+   },
+   {
+    "value": "CVE-2026-86600",
+    "type": "CVE"
+   }
+  ],
+  "references": [
+   "https://github.com/snowflakedb/snowflake-connector-nodejs/security/advisories/GHSA-q57w-g8rw-8595"
+  ],
+  "published_at": "2026-12-22T19:45:53Z",
+  "updated_at": "2026-12-22T19:45:58Z",
+  "github_reviewed_at": "2026-12-22T19:45:53Z",
+  "nvd_published_at": null,
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "snowflake-sdk"
+    },
+    "vulnerable_version_range": ">= 2.1.1, < 3.3.0",
+    "first_patched_version": "3.3.0",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "snowflake-connector-python"
+    },
+    "vulnerable_version_range": ">= 3.14.1, < 4.7.3",
+    "first_patched_version": "4.7.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "maven",
+     "name": "net.snowflake:snowflake-jdbc"
+    },
+    "vulnerable_version_range": ">= 3.24.0, < 4.3.4",
+    "first_patched_version": "4.3.4",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "maven",
+     "name": "net.snowflake:snowflake-jdbc-thin"
+    },
+    "vulnerable_version_range": ">= 3.24.0, < 4.3.4",
+    "first_patched_version": "4.3.4",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "maven",
+     "name": "net.snowflake:snowflake-jdbc-fips"
+    },
+    "vulnerable_version_range": ">= 3.24.0, < 4.3.4",
+    "first_patched_version": "4.3.4",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "go",
+     "name": "github.com/snowflakedb/gosnowflake"
+    },
+    "vulnerable_version_range": ">= 1.15.0, <= 1.19.1",
+    "first_patched_version": null,
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "nuget",
+     "name": "Snowflake.Data"
+    },
+    "vulnerable_version_range": ">= 4.7.0, < 6.1.0",
+    "first_patched_version": "6.1.0",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "go",
+     "name": "github.com/snowflakedb/gosnowflake/v2"
+    },
+    "vulnerable_version_range": "< 2.2.0",
+    "first_patched_version": "2.2.0",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N",
+    "score": 8.2
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": 0.0
+   }
+  },
+  "cwes": [
+   {
+    "cwe_id": "CWE-441",
+    "name": "Unintended Proxy or Intermediary"
+   },
+   {
+    "cwe_id": "CWE-522",
+    "name": "Insufficiently Protected Credentials"
+   }
+  ],
+  "credits": [],
+  "comments": 0,
+  "cvss": {
+   "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N",
+   "score": 8.2
+  },
+  "epss": {
+   "percentage": 0.00309,
+   "percentile": 0.25495
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6552-jmpc-7cjf",
+  "cve_id": null,
+  "url": "https://api.github.com/advisories/GHSA-6552-jmpc-7cjf",
+  "html_url": "https://github.com/advisories/GHSA-6552-jmpc-7cjf",
+  "summary": "Duplicate Advisory: XML Signature Wrapping in WS-Security signature verification",
+  "description": "## Duplicate Advisory\n\nThis advisory has been withdrawn because it is a duplicate of GHSA-26xg-pprf-xrpv. This link is maintained to preserve external references.\n\n## Original Description\nzeep from 0.26.0 before 5.0.0 contains an XML signature wrapping vulnerability in _verify_envelope_with_key that fails to require the deserialized soap:Body be signed or wsu:Id values be unique. Attackers holding a genuinely signed message can move the signed Body into a header and insert a forged unsigned Body that the application processes as authentic.",
+  "type": "reviewed",
+  "severity": "high",
+  "repository_advisory_url": null,
+  "source_code_location": "",
+  "identifiers": [
+   {
+    "value": "GHSA-6552-jmpc-7cjf",
+    "type": "GHSA"
+   }
+  ],
+  "references": [
+   "https://github.com/mvantellingen/python-zeep/security/advisories/GHSA-26xg-pprf-xrpv"
+  ],
+  "published_at": "2026-12-11T21:32:52Z",
+  "updated_at": "2026-12-22T19:48:24Z",
+  "github_reviewed_at": "2026-12-22T19:48:20Z",
+  "nvd_published_at": "2026-12-11T21:20:41Z",
+  "withdrawn_at": "2026-12-22T19:48:20Z",
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "zeep"
+    },
+    "vulnerable_version_range": ">= 0.26.0, < 5.0.0",
+    "first_patched_version": null,
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
+    "score": 5.9
+   },
+   "cvss_v4": {
+    "vector_string": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+    "score": 8.2
+   }
+  },
+  "cwes": [
+   {
+    "cwe_id": "CWE-347",
+    "name": "Improper Verification of Cryptographic Signature"
+   }
+  ],
+  "credits": [],
+  "comments": 0,
+  "cvss": {
+   "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
+   "score": 5.9
+  }
+ },
+ {
+  "ghsa_id": "GHSA-5948-5q78-cvg6",
+  "cve_id": null,
+  "url": "https://api.github.com/advisories/GHSA-5948-5q78-cvg6",
+  "html_url": "https://github.com/advisories/GHSA-5948-5q78-cvg6",
+  "summary": "pretalx: Stored Cross-Site Scripting in Organiser Backend",
+  "description": "## Summary\n\nSeveral stored cross-site scripting (XSS) issues let one pretalx user execute JavaScript in the browser of another user viewing the organiser backend. They fall into two classes by who can attack:\n\n### Class A: submitter to organiser\n\nA proposal submitter (an unprivileged, self-registered speaker) was able to store HTML in a proposal that executes JavaScript in the browser of an organiser or reviewer who later viewed that proposal. The application's `script-src 'self'` Content Security Policy was bypassed because submitters can also upload files (via the CfP *Resources* field) that ended up served from the same origin with an executable content type. Together these allowed full script execution in an authenticated organiser session. There were three issues found in this category:\n\n- **I: DOMPurify bypass** The organiser-side Markdown preview sanitised proposal content client-side with DOMPurify in its default configuration, which keeps `data-*` attributes. htmx is loaded in the organiser backend, so a stored `data-hx-get` / `data-hx-trigger` gadget survived sanitisation and htmx fetched attacker-chosen URLs and swapped their body into the DOM as HTML.\n- **II: CSP bypass via uploaded files.** In affected versions, the \"Resources\" field accepted uploads of any type, including files that are served from the pretalx origin with a JavaScript content type. With `script-src 'self'`, such a file executes when referenced as a `<script src>`, turning any HTML injection into arbitrary JavaScript execution.\n\n### Class B: organiser to organiser\n\nThe vulnerabilities in this category require the attacker to already hold organiser / team access to the event (with at least the event-settings permission), so they matter most on multi-tenant hosts and for teams with mixed privilege levels.\n\n- **III: Unsanitised CfP field help text.** A custom help text configured for a CfP field in the CfP editor was rendered without sanitisation, so stored HTML ran in the browser of other organisers viewing the editor.\n- **IV: Unescaped organiser email address.** The event's organiser email address was interpolated into a `mailto:` link in the CfP settings help text without escaping, so HTML in that address ran in the browser of organisers viewing the CfP settings page.\n\n## Patches and affected versions\n\nThese vulnerabilities are patched in v2026.2.0, versions before v2026.2.0 are considered vulnerable.\n\nThe severity was assessed following case *I* (the largest and most severe vulnerability of this bundle).\n\n## Credit\n\nReported by Aikido Security (aikido.dev).",
+  "type": "reviewed",
+  "severity": "high",
+  "repository_advisory_url": "https://api.github.com/repos/pretalx/pretalx/security-advisories/GHSA-5948-5q78-cvg6",
+  "source_code_location": "https://github.com/pretalx/pretalx",
+  "identifiers": [
+   {
+    "value": "GHSA-5948-5q78-cvg6",
+    "type": "GHSA"
+   }
+  ],
+  "references": [
+   "https://github.com/pretalx/pretalx/security/advisories/GHSA-5948-5q78-cvg6"
+  ],
+  "published_at": "2026-12-18T17:39:45Z",
+  "updated_at": "2026-12-18T17:39:48Z",
+  "github_reviewed_at": "2026-12-18T17:39:45Z",
+  "nvd_published_at": null,
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "pretalx"
+    },
+    "vulnerable_version_range": "< 2026.2.0",
+    "first_patched_version": "2026.2.0",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N",
+    "score": 8.7
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": 0.0
+   }
+  },
+  "cwes": [
+   {
+    "cwe_id": "CWE-79",
+    "name": "Improper Neutralization of Input During Web Page Generation"
+   },
+   {
+    "cwe_id": "CWE-434",
+    "name": "Unrestricted Upload of File with Dangerous Type"
+   }
+  ],
+  "credits": [],
+  "comments": 1,
+  "cvss": {
+   "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N",
+   "score": 8.7
+  }
+ },
+ {
+  "ghsa_id": "GHSA-fcw5-h6vw-hqqh",
+  "cve_id": "CVE-2026-81514",
+  "url": "https://api.github.com/advisories/GHSA-fcw5-h6vw-hqqh",
+  "html_url": "https://github.com/advisories/GHSA-fcw5-h6vw-hqqh",
+  "summary": "Holocron: GitHub token exfiltration via a crafted webhook clone URL host (holocron-sync --webhook)",
+  "description": "## Impact\nGitHubProvider.get_remote_url (src/holocron/providers/github.py) injects the configured GitHub OAuth token into the clone URL's host without verifying the host. A crafted clone_url such as https://attacker.example/x.git causes Holocron to send oauth2:<GITHUB_TOKEN>@attacker.example, disclosing the token (commonly a repo-scoped PAT with full read/write to the victim's private repositories) to an attacker-controlled server.\n\n## Patches\nFixed in 1.4.1: the token is pinned to the GitHub host derived from the configured API URL (api.github.com/GHE host). If the clone URL points anywhere else, the sync is refused and no credential is attached.\n\n## Workarounds\n(shared — see above). Additionally, rotate GITHUB_TOKEN if you suspect exposure, and scope it minimally.",
+  "type": "reviewed",
+  "severity": "medium",
+  "repository_advisory_url": "https://api.github.com/repos/Someniak/holocron/security-advisories/GHSA-fcw5-h6vw-hqqh",
+  "source_code_location": "https://github.com/Someniak/holocron",
+  "identifiers": [
+   {
+    "value": "GHSA-fcw5-h6vw-hqqh",
+    "type": "GHSA"
+   },
+   {
+    "value": "CVE-2026-81514",
+    "type": "CVE"
+   }
+  ],
+  "references": [
+   "https://github.com/Someniak/holocron/security/advisories/GHSA-fcw5-h6vw-hqqh"
+  ],
+  "published_at": "2026-12-11T00:31:16Z",
+  "updated_at": "2026-12-11T00:31:18Z",
+  "github_reviewed_at": "2026-12-11T00:31:16Z",
+  "nvd_published_at": "2026-12-09T20:29:31Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "holocron-sync"
+    },
+    "vulnerable_version_range": "< 1.4.1",
+    "first_patched_version": "1.4.1",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:N/A:N",
+    "score": 4.9
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": 0.0
+   }
+  },
+  "cwes": [
+   {
+    "cwe_id": "CWE-522",
+    "name": "Insufficiently Protected Credentials"
+   }
+  ],
+  "credits": [],
+  "comments": 1,
+  "cvss": {
+   "vector_string": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:N/A:N",
+   "score": 4.9
+  },
+  "epss": {
+   "percentage": 0.00942,
+   "percentile": 0.62857
+  }
+ }
+]

@@ -5,7 +5,7 @@ There is no server: the data stays on the phone, and is left out of Android's au
 
 How it was planned is in [plan/alert-hf.md](plan/alert-hf.md) (in Italian).
 
-To start: add a filter with the name to follow, then turn on **Automatic check** in the settings.
+To start, turn on **Automatic check** in the settings: many companies and software are already followed by the [default filters](#default-filters). Add filters for the other names you care about.
 
 ## Language
 
@@ -17,10 +17,10 @@ What you write, the names of the sources and the news stay in their own language
 **Check now** reads the active sources and keeps, as alerts, the news that at least one active filter looks for. News found by several filters is one alert, with the names of them all; articles of different sources about the same attack stay separate.
 
 - An alert is **New**, **Seen** or **Resolved**. You choose the last two when you open it.
-- If its title, text, severity or "already exploited" changes, it goes back to **New**, and shows how it was before and after. Dates, links and spaces don't count. For Google News only the title does, as the rest changes all the time.
+- If its title, text, severity or "already exploited" changes, it goes back to **New**, and shows how it was before and after. Dates, links, spaces and [characters that can deceive](#security) don't count. For Google News only the title does, as the rest changes all the time.
 - A **muted** alert still records its changes, but doesn't notify them.
 - For a filter that is new, or now looks for something else, and for a source just switched on, the news already there enters as **Seen**. News over 7 days old stays hidden until it changes. NVD also tells of old CVEs that have just changed: those never seen before come in as **New** only if they are critical or already exploited, otherwise they stay hidden.
-- Links open in the browser of the phone, only if they are HTTPS and after you confirm the site.
+- Links are blocked until you turn them on: see [Links](#links). They open in the browser of the phone, only if they are HTTPS and after you confirm the site.
 - Deleting a filter leaves its alerts. An alert is deleted when its news has been gone from the source for 365 days.
 
 ### Automatic check
@@ -43,6 +43,23 @@ A filter says what you want to be alerted about:
 - **Words to exclude**: one per line. News with any of them is ignored.
 - **Minimum severity**: optional. News whose source gives no severity gets through anyway.
 - **Sources**: all the active ones, or only those you choose.
+
+### Default filters
+
+The first time it opens, the app adds these filters, all on, even if you had the app before they existed. If you already have a filter with the same name, yours stays as it is. You can change them, switch them off and delete them: they don't come back by themselves.
+
+| Filters | What they look for | Sources |
+|---|---|---|
+| Pagamenti, Poste e corrieri, Negozi, Telefonia ed energia, Banche, Pubblico e trasporti, Web e identità digitale | companies and services used in Italy, by sector | all the active ones |
+| Java, Node.js, Server e database, Container e cloud, Python e PHP, Sistemi e dispositivi | software | CISA KEV, NVD, CSIRT Italia, CERT-EU and the Canadian Centre for Cyber Security |
+| Linux e WordPress | the Linux kernel and WordPress | the same, but not NVD, which has hundreds of them a week |
+| Librerie Java, Librerie Node.js, Librerie Python, Librerie PHP | every library of the ecosystem | the GitHub source of that ecosystem |
+| Bollettini ufficiali | the bulletins of the makers | Node.js, Spring, Oracle, Kubernetes, Cisco and Fortinet |
+
+- Their names and words are in Italian in both languages of the app, as you can change them. They are all in [lib/filters/default_filters.dart](lib/filters/default_filters.dart).
+- The minimum severity is high for all of them. News without a severity gets through anyway. The bulletins of Spring and Cisco of a lower severity are left out by the words to exclude; those of Fortinet don't give it in a way the app can read, so the less serious ones get through too.
+- **Restore default filters**, in the menu at the top right, adds those that are missing. It never touches the ones you have, even if you changed them.
+- The words of the first row are sent to Google News. If you don't want that, switch the Google News source off, or remove it from those filters. The other default filters don't use it.
 
 ### Export and import
 
@@ -69,7 +86,7 @@ Save each export as a new file: the proposed name has the date and time. If you 
 
 The format is the same in both languages: a file exported in one can be imported in the other.
 `minSeverity` is `low`, `medium`, `high`, `critical` or `null`. Unknown fields are refused.
-`sources` is `null` for all the sources, or lists the chosen ones: the default ones by the code in the table below, the others by address. Those that are not on the phone are ignored and reported.
+`sources` is `null` for all the sources, or lists the chosen ones: the default ones by the code in the table below, the others by address. The address of a default source works too, as in files exported before it became one. Those that are not on the phone are ignored and reported.
 Files with `"version": 1`, without `sources`, can still be imported.
 
 ## Sources
@@ -88,18 +105,64 @@ Files with `"version": 1`, without `sources`, can still be imported.
 | Google News Italia | `google-news` | Italian articles of the last 7 days, searched with the words of each active filter |
 | Debian (off) | `debian` | Debian security updates |
 | Microsoft MSRC (off) | `microsoft` | vulnerabilities of Microsoft products, 3.5 MB per reading |
+| Cybersecurity360 | `cybersecurity360` | Italian news |
+| Insicurezza Digitale (off) | `insicurezza-digitale` | Italian news |
+| SecurityWeek | `securityweek` | news |
+| Node.js Security | `nodejs` | Node.js security releases |
+| Spring Security Advisories | `spring` | vulnerabilities of the Spring projects |
+| Oracle Security Alerts | `oracle` | security updates of Oracle products, Java included |
+| Kubernetes CVE | `kubernetes` | vulnerabilities of Kubernetes |
+| Krebs on Security | `krebs` | news and investigations |
+| The Record | `the-record` | news |
+| The Register Security (off) | `the-register` | news |
+| DataBreaches.net | `databreaches` | news about data breaches |
+| CERT-EU | `cert-eu` | advisories for the institutions of the European Union |
+| Canadian Centre for Cyber Security | `cyber-canada` | alerts and advisories on many products |
+| Cisco Security Advisories | `cisco` | vulnerabilities of Cisco products |
+| Fortinet PSIRT | `fortinet` | vulnerabilities of Fortinet products |
+| GitHub: Maven | `github-maven` | vulnerabilities of Java libraries |
+| GitHub: npm | `github-npm` | vulnerabilities of Node.js libraries |
+| GitHub: pip | `github-pip` | vulnerabilities of Python libraries |
+| GitHub: Composer | `github-composer` | vulnerabilities of PHP libraries |
 
-- You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state and interval.
-- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned. The minimum is 60.
+- You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state, interval and permission to open links.
+- If an update brings a default source that you had already added by hand, with the same address, yours becomes the default one: it keeps its alerts, state, interval and permission to open links.
+- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned, and one hour for Node.js, Spring, Oracle, Kubernetes, CERT-EU, the Canadian Centre for Cyber Security, Cisco, Fortinet and the GitHub sources. The minimum is 60.
 - **Try source** reads it at once and shows what it returns. For NVD, about the last day is enough.
+- The GitHub sources read the last 100 reviewed advisories of the [GitHub Advisory Database](https://github.com/advisories), one source per ecosystem, without an account. The text lists the ecosystem, name, vulnerable versions and first fixed version of each package. Withdrawn advisories are left out. The date is that of the review, which can come weeks after the publication: an advisory reviewed when 100 newer ones are already out is never read.
+- GitHub allows 60 requests an hour from one IP address, shared by everything on the same network. Over the limit the source shows an HTTP error, and is read again at its next check. So don't shorten the interval of these sources too much.
+- An advisory on packages of several ecosystems is one alert in each of their sources, and the same CVE can come from NVD too.
+- Google News gives at most 100 articles per search, and reads only the first 32 words of one. So the words of a filter are split over several searches and, if one is full (90 articles or more), it is split in two until each part is no longer full or has a single word or phrase. If that alone fills a search, its articles of the last day are searched too.
+- Google refuses those who ask too much. So the searches are made one at a time, 2 seconds apart, and after 40 in a reading the full ones are no longer split: with many filters a check can take minutes. If one of the searches made by splitting fails, what was already found is kept. **Try source** during an automatic check makes its own searches, on top of those. Don't shorten the interval of this source too much.
+- **Known limit**: a name with more than 100 articles in a day can still lose some of them, and so can the full searches that are not split.
+- When it searches many names together, Google News can leave out articles that it gives for a name alone, even if the search isn't full. Each filter makes its own searches: put a name that matters most in a filter of its own.
 - **Google News gets the words to look for** of the active filters that use it. If you don't want that, switch it off or remove it from the filter.
 
 ### Security
 
-- HTTPS only, in redirects too (at most 5), and never to the local network.
+- HTTPS only, in redirects too (at most 5), and never to the local network. The default sources can only redirect to their own [sites](#links).
+- Nobody has verified the feeds you add: their news can be false. The app says so before it saves a new address.
+- Control characters, invisible ones and those that turn around the direction of the text are removed from titles and texts, as they can make them look like others.
 - At most 10 MB per answer, 30 seconds to download it and 30 to read it.
-- Of the feeds, the first 500 characters of the title and 20,000 of the text are kept: words after that point are not found.
-- Only RSS, Atom, RDF or JSON text is accepted. HTML in the news becomes plain text; images, attachments and article pages are never downloaded.
+- Of the feeds and the GitHub advisories, the first 500 characters of the title and 20,000 of the text are kept: words after that point are not found.
+- Only RSS, Atom, RDF or JSON text is accepted. HTML in the news becomes plain text; images, attachments and article pages are never downloaded. The descriptions of GitHub are Markdown, shown as they are written.
+
+#### Links
+
+A hacked source could publish links that deceive, and on a phone that is not up to date opening a page can be enough to be attacked. So a link opens only if both of these allow it:
+
+- **Never open links**, in the settings, is off. It starts on, and blocks the links of every source.
+- **Allow opening links**, in the source, is on. It starts on for the default sources, except Ransomware.live and Insicurezza Digitale, and off for the feeds you add. It goes back off if you change the address of the feed.
+
+When a link is blocked, the alert says by what, and shows its site. The links of a deleted source are always blocked.
+
+When links are allowed:
+
+- The app knows the sites of each default source: they are in [lib/sources/sites.dart](lib/sources/sites.dart). For a feed you add, it is the one of its address. Subdomains are included. If a link leads to another site, the app warns you before opening it.
+- The links of Google News go through Google: the app can't tell where they end.
+- Links straight to a program, a script or an archive, such as `.apk`, `.exe` or `.zip`, don't open, not even with a `/`, a dot, a space or a `;` parameter after them. PDFs do, as many bulletins are.
+
+**Known limit**: a site can start a download from a normal address too. If your browser downloads a file you didn't ask for, don't open it.
 
 ## Building the APK
 

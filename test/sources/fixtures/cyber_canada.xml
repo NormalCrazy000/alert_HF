@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en"><id>https://cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories&amp;lang=en</id><link rel="self" href="https://cyber.gc.ca/api/cccs/atom/v1/get?feed=alerts_advisories&amp;lang=en"/><title>Alerts and advisories</title><updated>2026-12-24T15:39:41Z</updated><entry><id>https://cyber.gc.ca/en/alerts-advisories/grafana-security-advisory-av26-1303</id><link rel="alternate" href="https://cyber.gc.ca/en/alerts-advisories/grafana-security-advisory-av26-1303"/><title><![CDATA[Grafana security advisory (AV26-1303)]]></title><updated>2026-12-24T15:39:41Z</updated><summary><![CDATA[]]></summary><content><![CDATA[<article data-history-node-id="8678" lang="en" class="cccs-threats full clearfix">
+
+  
+    
+
+  
+  <div class="content">
+      <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+      
+<div data-block-plugin-id="extra_field_block:node:cccs_threats:links" class="block block-layout-builder block-extra-field-blocknodecccs-threatslinks clearfix">
+  
+    
+
+      
+  </div>
+
+<div data-block-plugin-id="field_block:node:cccs_threats:body" class="block block-layout-builder block-field-blocknodecccs-threatsbody clearfix">
+  
+    
+
+      
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><p><strong>Serial Number:</strong> AV26-1303<br>
+<strong>Date:</strong> December 24, 2026</p>
+
+<p>As of December 22, 2026, Grafana is affected by vulnerabilities in the following products:</p>
+
+<ul>
+	<li>Grafana Enterprise
+	<ul>
+		<li>Prior to 12.4.18</li>
+		<li>Prior to 13.0.16</li>
+		<li>Prior to 13.1.13</li>
+		<li>Prior to 13.2.9</li>
+		<li>Prior to 13.3.4</li>
+		<li>Prior to 13.4.1</li>
+	</ul>
+	</li>
+	<li>Grafana OSS
+	<ul>
+		<li>Prior to 12.4.18</li>
+		<li>Prior to 13.0.16</li>
+		<li>Prior to 13.1.13</li>
+		<li>Prior to 13.2.9</li>
+		<li>Prior to 13.3.4</li>
+		<li>Prior to 13.4.1</li>
+	</ul>
+	</li>
+</ul>
+
+<p>The Cyber Centre encourages users and administrators to review the provided web link and apply any necessary updates as they become available.</p>
+
+<ul class="list-unstyled">
+	<li><a href="https://grafana.com/security/security-advisories/cve-2026-142621/">RCE in SQL Expressions via Memory Corruption</a></li>
+	<li><a href="https://grafana.com/security/security-advisories/">Grafana Security Advisories</a></li>
+</ul>
+</div>
+      
+  </div>
+
+    </div>
+  </div>
+
+  </div>
+
+</article>
+]]></content><author><name><![CDATA[Canadian Centre for Cyber Security]]></name></author></entry><entry><id>https://cyber.gc.ca/en/alerts-advisories/tanium-security-advisory-av26-1302</id><link rel="alternate" href="https://cyber.gc.ca/en/alerts-advisories/tanium-security-advisory-av26-1302"/><title><![CDATA[Tanium security advisory (AV26-1302)]]></title><updated>2026-12-24T15:29:26Z</updated><summary><![CDATA[]]></summary><content><![CDATA[<article data-history-node-id="8677" lang="en" class="cccs-threats full clearfix">
+
+  
+    
+
+  
+  <div class="content">
+      <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+      
+<div data-block-plugin-id="extra_field_block:node:cccs_threats:links" class="block block-layout-builder block-extra-field-blocknodecccs-threatslinks clearfix">
+  
+    
+
+      
+  </div>
+
+<div data-block-plugin-id="field_block:node:cccs_threats:body" class="block block-layout-builder block-field-blocknodecccs-threatsbody clearfix">
+  
+    
+
+      
+            <div class="field field--name-body field--type-text-with-summary field--label-hidden field--item"><p><strong>Serial Number:</strong> AV26-1302<br>
+<strong>Date:</strong> December 24, 2026</p>
+
+<p>As of December 21, 2026, Tanium is affected by vulnerabilities in the following products:</p>
+
+<ul>
+	<li>Cloud Workloads
+	<ul>
+		<li>Prior to 1.0.791</li>
+	</ul>
+	</li>
+	<li>Endpoint Configuration Toolset Solution
+	<ul>
+		<li>Prior to 1.59.57</li>
+		<li>Prior to 1.71.25</li>
+		<li>Prior to 1.71.35</li>
+		<li>Prior to 1.83.17</li>
+	</ul>
+	</li>
+	<li>Enforce
+	<ul>
+		<li>Prior to 2.10.812</li>
+		<li>Prior to 3.0.414</li>
+		<li>Prior to 3.1.404</li>
+	</ul>
+	</li>
+	<li>Patch
+	<ul>
+		<li>Prior to 3.34.638</li>
+	</ul>
+	</li>
+	<li>Reveal
+	<ul>
+		<li>Prior to 2.5.179</li>
+		<li>Prior to 2.6.152</li>
+	</ul>
+	</li>
+	<li>Tanium Server
+	<ul>
+		<li>Prior to 7.8.2.1296</li>
+		<li>Prior to 7.8.4.1431</li>
+		<li>Prior to 7.9.3.5294</li>
+	</ul>
+	</li>
+	<li>TanOS
+	<ul>
+		<li>Prior to 1.8.6.0224</li>
+		<li>Prior to 1.9.0.0130</li>
+		<li>Prior to 1.9.1.0271</li>
+	</ul>
+	</li>
+	<li>Threat Response
+	<ul>
+		<li>Prior to 4.12.363</li>
+		<li>Prior to 4.17.344</li>
+	</ul>
+	</li>
+	<li>Comply
+	<ul>
+		<li>Prior to 2.24.175</li>
+		<li>Prior to 2.38.265</li>
+		<li>Prior to 2.40.337</li>
+		<li>Prior to 2.41.68</li>
+	</ul>
+	</li>
+	<li>Enforce Client Extension (enforce-cx)
+	<ul>
+		<li>Prior to 2.19.2340</li>
+		<li>Prior to 2.20.2124</li>
+		<li>Prior to 2.22.15</li>
+	</ul>
+	</li>
+</ul>
+
+<p>The Cyber Centre encourages users and administrators to review the provided web link and apply any necessary updates as they become available.</p>
+
+<ul class="list-unstyled">
+	<li><a href="https://security.tanium.com/">All Advisories - Tanium Security Advisories</a></li>
+</ul>
+</div>
+      
+  </div>
+
+    </div>
+  </div>
+
+  </div>
+
+</article>
+]]></content><author><name><![CDATA[Canadian Centre for Cyber Security]]></name></author></entry></feed>

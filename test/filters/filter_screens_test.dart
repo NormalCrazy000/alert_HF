@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:alert_hf/data/database.dart';
+import 'package:alert_hf/filters/default_filters.dart';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_file.dart';
 import 'package:alert_hf/filters/filter_store.dart';
@@ -334,6 +335,21 @@ void _tests(AppLocalizations texts) {
     picker.error = PlatformException(code: 'file_picker_error');
     await menu(tester, texts.exportFilters);
     expect(find.text(texts.fileNotSaved), findsOneWidget);
+  });
+
+  testWidgets('restores the default filters that are missing', (tester) async {
+    await start(tester, [
+      Filter(name: 'Banche', keywords: ['la mia']),
+    ]);
+    await menu(tester, texts.restoreFilters);
+    expect(
+      find.text(texts.filtersRestored(defaultFilters.length - 1)),
+      findsOneWidget,
+    );
+    expect(find.text('Java'), findsOneWidget);
+    final filters = await store.all();
+    expect(filters, hasLength(defaultFilters.length));
+    expect(filters.singleWhere((f) => f.name == 'Banche').keywords, ['la mia']);
   });
 
   group('import', () {

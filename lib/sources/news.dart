@@ -55,6 +55,9 @@ enum SourceProblem {
   /// It redirects to an address without a server.
   badRedirect,
 
+  /// It redirects to the site in the detail, which is not one of the source.
+  otherSite,
+
   /// The address is of the local network.
   localNetwork,
 

@@ -1,0 +1,31 @@
+<rss version="2.0">
+    <channel>
+        <title>Latest publications of type Security Advisories</title>
+        <link>https://cert.europa.eu/publications/security-advisories/</link>
+        <description>RSS feed for the latest 10 publications of type Security Advisories.</description>
+        <ttl>1440</ttl>
+        <language>en-gb</language>
+        <item>
+            <title>2026-029: Critical Vulnerability in Keycloak</title>
+            <link>
+                https://cert.europa.eu/publications/security-advisories/2026-029/
+            </link>
+            <description>On 15 December 2026, RedHat published an advisory addressing a critical authentication bypass affecting Keycloak deployments configured with external identity brokering. An attacker could exploit this vulnerability to impersonate local users, including realm administrators.&lt;br&gt;
+CERT-EU recommends updating affected deployments as soon as possible.&lt;br&gt;
+</description>
+            <pubDate>Mon, 21 Dec 2026 16:48:57 CET</pubDate>
+            <guid>security-advisories-10966</guid>
+        </item><item>
+            <title>2026-028: Critical Vulnerability in Cisco ASA and FTD</title>
+            <link>
+                https://cert.europa.eu/publications/security-advisories/2026-028/
+            </link>
+            <description>On 16 December 2026, Cisco published a security advisory addressing a critical vulnerability affecting Cisco Secure Firewall Adaptive Security Appliance (ASA) and Firewall Threat Defense (FTD) software. The vulnerability could allow an unauthenticated, remote attacker to execute arbitrary code on an affected device. According to Cisco, the vulnerability was fixed in the first fixed releases that are listed in the security hardening advisory published in September 2026.&lt;br&gt;
+In November 2026, the Cisco Product Security Incident Response Team (PSIRT) became aware of active exploitation of this vulnerability.&lt;br&gt;
+CERT-EU strongly recommends upgrading affected devices that expose the VPN web server to a fixed software release as soon as possible.&lt;br&gt;
+</description>
+            <pubDate>Thu, 17 Dec 2026 11:31:02 CET</pubDate>
+            <guid>security-advisories-10965</guid>
+        </item>
+    </channel>
+</rss>

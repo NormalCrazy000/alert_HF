@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+  <!-- I2R 9899 -->
+  
+    
+    <title>Cisco Security Advisory</title>
+    
+  
+   
+   
+    
+    
+    
+    <link>http://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml</link>
+    
+    <description>
+    	
+    </description>
+    <language>en-us</language>
+    <copyright>
+         1992-2010 Cisco Systems, Inc. All rights reserved.
+    </copyright>
+    <category>Cisco Security Advisory</category> 
+    <generator>
+    	Cisco Systems, Inc.
+    </generator>
+    <atom:link href="http://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml" rel="self" type="application/rss+xml" ></atom:link>
+    <ttl>15</ttl>
+
+    
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Vulnerabilities in nginx Affecting Cisco Products: November 2026</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Vulnerabilities%20in%20nginx%20Affecting%20Cisco%20Products:%20November%202026%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;On November 18, 2026, nginx announced the availability of a fix for multiple critical vulnerabilities in nginx that could lead to remote code execution. These vulnerabilities affect nginx releases 1.9.5 through 1.31.8 and is fixed in releases 1.31.9 (mainline) and 1.30.7 (stable).&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;These vulnerabilities were identified by the following CVEs:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;CVE-2026-113425: NGINX ngx_mail_proxy_module vulnerability&lt;/li&gt;
+&lt;li&gt;CVE-2026-121810: NGINX ngx_http_v3_module vulnerability&lt;/li&gt;
+&lt;li&gt;CVE-2026-123007: NGINX ngx_http_v2_module vulnerability&lt;/li&gt;
+&lt;li&gt;CVE-2026-123633: NGINX ngx_http_v2_module vulnerability&lt;/li&gt;
+&lt;li&gt;CVE-2026-123634: NGINX resolver vulnerability&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For more information, see the &lt;a href=&#034;https://nginx.org/en/security_advisories.html&#034;&gt;nginx Security Advisories&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;This advisory will be updated as additional information becomes available.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-113425,CVE-2026-121810,CVE-2026-123007,CVE-2026-123633,CVE-2026-123634
+		    
+         </description>
+          
+		  <pubDate>2026-12-21 21:31:42.0</pubDate>                   
+          <pubVersion>1.13</pubVersion>
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense Software SSL VPN Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Secure%20Firewall%20Adaptive%20Security%20Appliance%20and%20Secure%20Firewall%20Threat%20Defense%20Software%20SSL%20VPN%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in the remote access SSL VPN feature of Cisco Secure Firewall Adaptive Security Appliance (ASA) Software and Cisco Secure Firewall Threat Defense (FTD) Software could allow an unauthenticated, remote attacker to bypass authentication and obtain a valid VPN connection.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;This advisory is part of a group of advisories. For a complete list of the advisories and links to them, see &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-j8koP0jH&#034;&gt;Cisco Advance Notification for Publication of December 16, 2026, Security Advisories&lt;/a&gt;.&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-131525,CVE-2026-131526,CVE-2026-131527,CVE-2026-131529
+		    
+         </description>
+          
+		  <pubDate>2026-12-17 19:43:20.0</pubDate>                   
+          <pubVersion>1.1</pubVersion>
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x</guid>
+      </item>
+    
+	
+  </channel>
+</rss> 

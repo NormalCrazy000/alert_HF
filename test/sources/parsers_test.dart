@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/sources/news.dart';
 import 'package:alert_hf/sources/parsers.dart';
+import 'package:alert_hf/sources/sites.dart';
 import 'package:alert_hf/sources/source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -88,6 +89,105 @@ void main() {
       expect(news.text, contains('transazioni la Repubblica'));
     });
 
+    // Of each source, what is worth checking of its first item. The text is only
+    // how it starts: Node.js and Oracle have none.
+    for (final (key, title, text, id, link, date, cves) in [
+      (
+        'nodejs',
+        'Node.js 26.15.1 fixes a critical vulnerability in JSON.parse',
+        '',
+        '/blog/vulnerability/december-2026-json-parse-vulnerability?1797465600000',
+        'https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability',
+        DateTime.utc(2026, 12, 17),
+        <String>[],
+      ),
+      (
+        'spring',
+        'cve-2026-123882 - HIGH - Spring Integration JSON deserialization '
+            'allowlist does not check array and generic types',
+        'The AllowListTypeIdResolver used by JacksonJsonUtils',
+        'https://spring.io/security/cve-2026-123882',
+        'https://spring.io/security/cve-2026-123882',
+        DateTime.utc(2026, 12, 17),
+        ['CVE-2026-123882'],
+      ),
+      (
+        'oracle',
+        'Oracle Critical Security Patch Update Advisory - December 2026',
+        '',
+        'CSPUDec2026',
+        'https://www.oracle.com/security-alerts/cspunov2026.html',
+        DateTime.utc(2026, 12, 15, 20),
+        <String>[],
+      ),
+      (
+        'kubernetes',
+        'CVE-2026-153061',
+        'cluster-api-provider-azure: AzureClusterIdentity',
+        'https://www.cve.org/cverecord?id=CVE-2026-153061',
+        'https://github.com/kubernetes/kubernetes/issues/145137',
+        DateTime.utc(2026, 12, 19, 0, 1, 10),
+        ['CVE-2026-153061'],
+      ),
+      (
+        'cert-eu',
+        '2026-029: Critical Vulnerability in Keycloak',
+        'On 15 December 2026, RedHat published an advisory',
+        'security-advisories-10966',
+        'https://cert.europa.eu/publications/security-advisories/2026-029/',
+        // Written as 16:48 CET.
+        DateTime.utc(2026, 12, 21, 15, 48, 57),
+        <String>[],
+      ),
+      (
+        'cyber-canada',
+        'Grafana security advisory (AV26-1303)',
+        // The summary is empty: this is the content.
+        'Serial Number: AV26-1303 Date: December 24, 2026',
+        'https://cyber.gc.ca/en/alerts-advisories/grafana-security-advisory-av26-1303',
+        'https://cyber.gc.ca/en/alerts-advisories/grafana-security-advisory-av26-1303',
+        DateTime.utc(2026, 12, 24, 15, 39, 41),
+        <String>[],
+      ),
+      (
+        'cisco',
+        'Vulnerabilities in nginx Affecting Cisco Products: November 2026',
+        'On November 18, 2026, nginx announced',
+        'https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s',
+        'https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Vulnerabilities%20in%20nginx%20Affecting%20Cisco%20Products:%20November%202026%26vs_k=1',
+        DateTime.utc(2026, 12, 21, 21, 31, 42),
+        [
+          'CVE-2026-113425',
+          'CVE-2026-121810',
+          'CVE-2026-123007',
+          'CVE-2026-123633',
+          'CVE-2026-123634',
+        ],
+      ),
+      (
+        'fortinet',
+        'Path confusion vulnerability in GUI',
+        'CVSSv3 Score: 9.8 An Improper Limitation of a Pathname',
+        'https://fortiguard.fortinet.com/psirt/FG-IR-26-280',
+        'https://fortiguard.fortinet.com/psirt/FG-IR-26-280',
+        DateTime.utc(2026, 12, 9, 7),
+        <String>[],
+      ),
+    ]) {
+      test(key, () {
+        final news = saved('${key.replaceAll('-', '_')}.xml');
+        expect(news, hasLength(2));
+        final first = news.first;
+        expect(first.title, title);
+        expect(first.text, text.isEmpty ? isEmpty : startsWith(text));
+        expect((first.id, '${first.link}', first.date), (id, link, date));
+        expect(first.cves, cves);
+        for (final item in news) {
+          expect(isOnSites(item.link!, defaultSites[key]!), isTrue);
+        }
+      });
+    }
+
     for (final file in [
       'cert_agid.xml',
       'ubuntu.xml',
@@ -146,6 +246,132 @@ void main() {
         'https://haveibeenpwned.com/Breach/000webhost',
       );
     });
+
+    test('GitHub advisories, without the one withdrawn', () {
+      final news = saved('github_advisories.json', SourceKind.githubAdvisories);
+      expect(news.map((n) => n.id), [
+        'GHSA-q57w-g8rw-8595',
+        'GHSA-5948-5q78-cvg6',
+        'GHSA-fcw5-h6vw-hqqh',
+      ]);
+      expect(
+        news.first.title,
+        'Snowflake drivers: Workload identity attestation generated before '
+        'login host validation',
+      );
+      expect(
+        news.first.text,
+        startsWith(
+          'npm snowflake-sdk: >= 2.1.1, < 3.3.0 (fixed in 3.3.0)\n'
+          'pip snowflake-connector-python: >= 3.14.1, < 4.7.3 (fixed in 4.7.3)\n',
+        ),
+      );
+      // Not all of them have a version that fixes it.
+      expect(
+        news.first.text,
+        contains(
+          '\ngo github.com/snowflakedb/gosnowflake: >= 1.15.0, <= 1.19.1\n',
+        ),
+      );
+      expect(
+        news.first.text,
+        contains('(fixed in 2.2.0)\n\nIn affected Snowflake drivers, '),
+      );
+      expect(
+        news.first.link.toString(),
+        'https://github.com/advisories/GHSA-q57w-g8rw-8595',
+      );
+      expect(news.first.date, DateTime.utc(2026, 12, 22, 19, 45, 53));
+      expect(news.first.cves, ['CVE-2026-86600']);
+      // GitHub reviews some before they have a CVE.
+      expect(news[1].cves, isEmpty);
+      expect(news.map((n) => n.severity), [
+        Severity.high,
+        Severity.high,
+        Severity.medium,
+      ]);
+      for (final item in news) {
+        expect(
+          isOnSites(item.link!, defaultSites['github-pip']!),
+          isTrue,
+          reason: item.id,
+        );
+      }
+    });
+  });
+
+  /// The news in an answer of GitHub with one advisory, changed by [fields].
+  List<News> advisory(Map<String, Object?> fields) => parseResponse(
+    SourceKind.githubAdvisories,
+    utf8.encode(
+      jsonEncode([
+        {
+          'ghsa_id': 'GHSA-1',
+          'cve_id': null,
+          'html_url': 'https://github.com/advisories/GHSA-1',
+          'summary': 'x',
+          'description': 'x',
+          'severity': 'high',
+          'published_at': '2026-12-01T00:00:00Z',
+          'github_reviewed_at': '2026-12-25T00:00:00Z',
+          'withdrawn_at': null,
+          'vulnerabilities': [
+            {
+              'package': {'ecosystem': 'npm', 'name': 'axios'},
+              'vulnerable_version_range': '< 2',
+              'first_patched_version': null,
+            },
+          ],
+          ...fields,
+        },
+      ]),
+    ),
+  ).news;
+
+  test('dates a GitHub advisory by its review, not its publication', () {
+    // Published on the 1st: by that date it would look like old news.
+    expect(advisory({}).single.date, DateTime.utc(2026, 12, 25));
+  });
+
+  test('reads the severities of GitHub, and no other', () {
+    for (final (name, severity) in [
+      ('critical', Severity.critical),
+      ('high', Severity.high),
+      ('medium', Severity.medium),
+      ('low', Severity.low),
+      ('unknown', null),
+      (null, null),
+    ]) {
+      expect(
+        advisory({'severity': name}).single.severity,
+        severity,
+        reason: name,
+      );
+    }
+  });
+
+  test('reads a GitHub advisory with the fields that can be null', () {
+    final news = advisory({
+      // Markdown, not HTML: this is not a tag.
+      'description': 'via <script>',
+      'vulnerabilities': [
+        {
+          'package': {'ecosystem': 'npm', 'name': 'axios'},
+          'vulnerable_version_range': null,
+          'first_patched_version': null,
+        },
+      ],
+    }).single;
+    expect(news.text, 'npm axios\n\nvia <script>');
+    expect(advisory({'description': null}).single.text, 'npm axios: < 2');
+  });
+
+  test('cuts the endless titles and texts of GitHub', () {
+    final news = advisory({'summary': 'a' * 1000, 'description': 'b' * 50000})
+        .single;
+    expect(news.title, 'a' * 500);
+    expect(news.text, hasLength(20000));
+    expect(news.text, startsWith('npm axios: < 2\n\nb'));
   });
 
   test('without a severity NVD news has none', () {
@@ -200,6 +426,7 @@ void main() {
       date('Fri, 25 Dec 2026 10:00:00 EST'),
       DateTime.utc(2026, 12, 25, 15),
     );
+    expect(date('Mon, 06 Jul 2026 10:00:00 CEST'), DateTime.utc(2026, 7, 6, 8));
     expect(date('25 Dec 2026 10:00 +0530'), DateTime.utc(2026, 12, 25, 4, 30));
     expect(date('2026-12-25T10:00:00+01:00'), DateTime.utc(2026, 12, 25, 9));
     expect(date('ieri'), isNull);
@@ -251,6 +478,53 @@ void main() {
         'Banca d\u2019Italia',
       );
     }
+  });
+
+  test('drops the deceptive characters from every kind of source', () {
+    const bad = r'\u202Ea\u200Bb';
+    for (final (kind, body) in [
+      (
+        SourceKind.feed,
+        rss(
+          '<title>&#x202E;a&#x200B;b</title>'
+          '<description>&amp;#x202E;a&amp;#x200B;b</description>',
+        ),
+      ),
+      (
+        SourceKind.kev,
+        '{"vulnerabilities": [{"cveID": "CVE-2026-1", '
+            '"vulnerabilityName": "$bad", "vendorProject": "$bad", '
+            '"product": "$bad", "shortDescription": "$bad", '
+            '"dateAdded": "2026-12-25"}]}',
+      ),
+      (
+        SourceKind.nvd,
+        '{"totalResults": 1, "vulnerabilities": [{"cve": {"id": "$bad", '
+            '"published": "2026-12-25T00:00:00.000", '
+            '"descriptions": [{"lang": "en", "value": "$bad"}]}}]}',
+      ),
+      (
+        SourceKind.hibp,
+        '[{"Name": "x", "Title": "$bad", "Description": "$bad", '
+            '"Domain": "$bad", "AddedDate": "2026-12-25T00:00:00Z"}]',
+      ),
+      (
+        SourceKind.githubAdvisories,
+        '[{"ghsa_id": "x", "summary": "$bad", "description": "$bad", '
+            '"html_url": "https://github.com/advisories/x", '
+            '"github_reviewed_at": "2026-12-25T00:00:00Z", "vulnerabilities": '
+            '[{"package": {"ecosystem": "npm", "name": "$bad"}}]}]',
+      ),
+    ]) {
+      final news = parseResponse(kind, utf8.encode(body)).news.single;
+      expect(news.title, 'ab', reason: kind.name);
+      expect(news.text, contains('ab'), reason: kind.name);
+      expect(news.text, isNot(matches('[\u202E\u200B]')), reason: kind.name);
+    }
+  });
+
+  test('keeps the emojis in the titles of Ransomware.live', () {
+    expect(saved('ransomware_live.xml').first.title, startsWith('🏴‍☠️'));
   });
 
   test('cuts endless titles and texts without splitting a character', () {
@@ -324,7 +598,12 @@ void main() {
     });
 
     test('JSON of another shape is refused', () {
-      for (final kind in [SourceKind.kev, SourceKind.nvd, SourceKind.hibp]) {
+      for (final kind in [
+        SourceKind.kev,
+        SourceKind.nvd,
+        SourceKind.hibp,
+        SourceKind.githubAdvisories,
+      ]) {
         for (final body in [
           '',
           'null',

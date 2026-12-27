@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../settings/settings_store.dart';
+import 'default_filters.dart';
 import 'filter.dart';
 
 /// Thrown when saving a filter whose name belongs to another one.
@@ -71,6 +73,39 @@ class FilterStore {
   Future<void> delete(int id) =>
       _db.delete('filters', where: 'id = ?', whereArgs: [id]);
 
+  /// Adds the default filters, unless it was already done on this phone: those
+  /// that the user deleted don't come back.
+  Future<void> addDefaultsOnce() async {
+    // Before the transaction: at each start it could fail, or wait, if the
+    // service is writing.
+    if (await SettingsStore(_db).hasDefaultFilters()) return;
+    await _db.transaction((txn) async {
+      await _addDefaults(txn);
+      // In the same transaction, so that the note is there only if they are.
+      await SettingsStore(txn).setDefaultFiltersAdded();
+    });
+  }
+
+  /// Adds the default filters that are missing, all of them or none, and returns
+  /// how many. Those with the name of a stored one are not missing, however
+  /// different it is.
+  Future<int> addDefaults() => _db.transaction(_addDefaults);
+
+  /// Does the work of [addDefaults] in [txn].
+  Future<int> _addDefaults(Transaction txn) async {
+    final names = {for (final filter in await _readAll(txn)) filter.nameKey};
+    final missing = [
+      for (final filter in defaultFilters)
+        if (!names.contains(filter.nameKey)) filter,
+    ];
+    final batch = txn.batch();
+    for (final filter in missing) {
+      _write(batch, filter, null);
+    }
+    await batch.commit(noResult: true);
+    return missing.length;
+  }
+
   /// Writes the [filters] read from a file, all of them or none.
   ///
   /// A filter with the name of a stored one takes its place and keeps its id.
@@ -94,9 +129,9 @@ class FilterStore {
       }
     }
     await batch.commit(noResult: true);
-    final known = await txn.query('sources', columns: ['key']);
+    final known = await txn.query('sources', columns: ['key', 'url']);
     return {for (final filter in filters) ...?filter.sources}
-        .difference({for (final row in known) row['key']});
+        .difference({for (final row in known) ...row.values});
   });
 }
 
@@ -141,10 +176,12 @@ void _write(Batch batch, Filter filter, Filter? stored) {
     batch.delete('filter_sources', where: 'filter_id = ?', whereArgs: [id]);
   }
   for (final key in filter.sources ?? const <String>{}) {
-    // By name, as the id of a new filter is not known yet.
+    // By name, as the id of a new filter is not known yet. The source by address
+    // too: a feed of the user can have become a default one after the file was
+    // exported. So a file can name the same source twice.
     batch.rawInsert(
-      'INSERT INTO filter_sources SELECT filters.id, sources.id '
-      'FROM filters, sources WHERE name_key = ? AND key = ?',
+      'INSERT OR IGNORE INTO filter_sources SELECT filters.id, sources.id '
+      'FROM filters, sources WHERE name_key = ? AND ? IN (key, url)',
       [filter.nameKey, key],
     );
   }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../background/background.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/texts.dart';
+import '../settings/settings_store.dart';
 import '../sources/source_list_screen.dart';
 import 'alert.dart';
 import 'alert_screen.dart';
@@ -16,12 +17,16 @@ class AlertListScreen extends StatefulWidget {
   const AlertListScreen({
     super.key,
     required this.store,
+    required this.settings,
     required this.background,
     required this.closed,
   });
 
   /// Where the alerts are.
   final AlertStore store;
+
+  /// Where the settings are, for the links of the alerts.
+  final SettingsStore settings;
 
   /// What checks the sources.
   final Background background;
@@ -117,6 +122,7 @@ class _AlertListScreenState extends State<AlertListScreen> {
       MaterialPageRoute<void>(
         builder: (_) => AlertScreen(
           store: widget.store,
+          settings: widget.settings,
           id: alert.id,
           checks: widget.background.results,
           closed: widget.closed,

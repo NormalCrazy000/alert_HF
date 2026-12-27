@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
@@ -7,6 +8,7 @@ import '../filters/filter.dart';
 import 'downloader.dart';
 import 'news.dart';
 import 'parsers.dart';
+import 'sites.dart';
 import 'source.dart';
 
 /// What is searched on Google News together with the words of a filter.
@@ -17,9 +19,22 @@ const googleNewsTerms =
 /// latest: without a limit, articles of years ago take the place of new ones.
 const _googlePeriod = 'when:7d';
 
-/// Google ignores the words of a search after the 32nd: with these many of the
-/// filter there is room for [googleNewsTerms] and [_googlePeriod].
-const _wordsPerSearch = 24;
+/// The period added for a keyword that fills a search by itself, so that at
+/// least its latest articles are there.
+const _googleLastDay = 'when:1d';
+
+/// Google ignores the words of a search after the 32nd, and each "OR" is one:
+/// with these many of the filter there is room for [googleNewsTerms] and
+/// [_googlePeriod].
+const _wordsPerSearch = 21;
+
+/// From how many results on a search is full, and may hide other articles:
+/// Google sometimes gives a few less than its 100.
+const _fullSearch = 90;
+
+/// After how many searches in a reading the full ones are no longer split.
+/// Google refuses those who make too many: about 60 in a few minutes.
+const _maxSearches = 40;
 
 /// A page of NVD. The largest allowed, 2000, comes close to 10 MB.
 const _nvdPageSize = 1000;
@@ -57,10 +72,12 @@ typedef Reading = ({List<News> news, Checkpoint checkpoint, bool onlyChanges});
 /// Reads the news of the sources, whatever their kind.
 class SourceReader {
   /// Creates a reader. NVD allows 5 requests every 30 seconds: with [nvdPause]
-  /// between them they are never more.
+  /// between them they are never more. Google doesn't say how many it allows:
+  /// [googlePause] keeps them slow.
   SourceReader(
     this._downloader, {
     this.nvdPause = const Duration(seconds: 7),
+    this.googlePause = const Duration(seconds: 2),
     this.parseTimeout = const Duration(seconds: 30),
   });
 
@@ -69,11 +86,17 @@ class SourceReader {
   /// The time between a request to NVD and the next.
   final Duration nvdPause;
 
+  /// The time between the end of a search on Google News and the next one.
+  final Duration googlePause;
+
   /// How long the parsing of an answer can take.
   final Duration parseTimeout;
 
   /// Ends when NVD can get the next request.
   Future<void> _nvdTurn = Future.value();
+
+  /// Ends when Google News can get the next search.
+  Future<void> _googleTurn = Future.value();
 
   /// Reads the news of [source] after [from] or, without it, all there is.
   ///
@@ -81,7 +104,11 @@ class SourceReader {
   /// have none, those that did have them all. The [filters] are only for Google
   /// News, which gets the words of those in use.
   ///
-  /// Throws a [SourceException] if the source can't be read whole.
+  /// A default source is not followed out of its sites. A feed of the user is:
+  /// it can move, and the app knows nothing of its sites.
+  ///
+  /// Throws a [SourceException] if the source can't be read whole. For Google
+  /// News the first search of each group of words is enough.
   Future<Reading> read(
     Source source, {
     required List<Filter> filters,
@@ -96,7 +123,7 @@ class SourceReader {
       case SourceKind.nvd:
         final start =
             from?.time.subtract(_nvdOverlap) ?? now.subtract(_nvdFirstPeriod);
-        final news = await _readNvd(source.url, start, now);
+        final news = await _readNvd(source, start, now);
         return (
           news: news,
           checkpoint: Checkpoint(time: now),
@@ -109,11 +136,15 @@ class SourceReader {
           checkpoint: Checkpoint(time: now),
           onlyChanges: false,
         );
-      case SourceKind.feed || SourceKind.kev || SourceKind.hibp:
+      case SourceKind.feed ||
+          SourceKind.kev ||
+          SourceKind.hibp ||
+          SourceKind.githubAdvisories:
         final download = await _downloader.download(
           source.url,
           etag: from?.etag,
           lastModified: from?.lastModified,
+          sites: defaultSites[source.key],
         );
         return (
           news: (await _parse(source.kind, download, parseTimeout)).news,
@@ -128,7 +159,11 @@ class SourceReader {
   }
 
   /// Reads the CVEs of NVD changed between [start] and [end], page by page.
-  Future<List<News>> _readNvd(Uri url, DateTime start, DateTime end) async {
+  Future<List<News>> _readNvd(
+    Source source,
+    DateTime start,
+    DateTime end,
+  ) async {
     final news = <News>[];
     while (start.isBefore(end)) {
       final limit = start.add(_nvdLongestPeriod);
@@ -140,7 +175,7 @@ class SourceReader {
         _nvdTurn = turn.then((_) => Future.delayed(nvdPause));
         await turn;
         final download = await _downloader.download(
-          url.replace(
+          source.url.replace(
             queryParameters: {
               'lastModStartDate': start.toIso8601String(),
               'lastModEndDate': stop.toIso8601String(),
@@ -148,6 +183,7 @@ class SourceReader {
               'startIndex': '$index',
             },
           ),
+          sites: defaultSites[source.key],
         );
         final page = await _parse(SourceKind.nvd, download, parseTimeout);
         news.addAll(page.news);
@@ -163,25 +199,81 @@ class SourceReader {
   }
 
   /// Searches on Google News the words of each of the [filters] in use.
+  ///
+  /// A much mentioned name can fill a search and hide the others: the full ones
+  /// are split in two, as long as there are not too many.
   Future<List<News>> _searchGoogle(Source source, List<Filter> filters) async {
     final news = <News>[];
-    for (final filter in filters) {
-      if (!filter.active || !filter.usesSource(source.key)) continue;
-      for (final words in _searches(filter.keywords)) {
-        final download = await _downloader.download(
-          source.url.replace(
-            queryParameters: {
-              'q': '(${words.join(' OR ')}) $googleNewsTerms $_googlePeriod',
-              'hl': 'it',
-              'gl': 'IT',
-              'ceid': 'IT:it',
-            },
-          ),
-        );
-        news.addAll((await _parse(source.kind, download, parseTimeout)).news);
+    final toSplit = Queue<List<String>>();
+
+    /// Searches [keywords], and notes them if there may be more to find.
+    Future<void> search(List<String> keywords) async {
+      final found = await _searchOnce(source, keywords, _googlePeriod);
+      news.addAll(found);
+      if (found.length >= _fullSearch) toSplit.add(keywords);
+    }
+
+    final first = [
+      for (final filter in filters)
+        if (filter.active && filter.usesSource(source.key))
+          ..._searches(filter.keywords),
+    ];
+    for (final keywords in first) {
+      await search(keywords);
+    }
+    var left = _maxSearches - first.length;
+    try {
+      while (toSplit.isNotEmpty && left > 0) {
+        final keywords = toSplit.removeFirst();
+        if (keywords.length == 1) {
+          news.addAll(await _searchOnce(source, keywords, _googleLastDay));
+          left--;
+          continue;
+        }
+        final half = keywords.length ~/ 2;
+        for (final part in [
+          keywords.sublist(0, half),
+          keywords.sublist(half),
+        ]) {
+          if (left == 0) break;
+          await search(part);
+          left--;
+        }
       }
+    } catch (_) {
+      // Whatever it is, what was found so far is worth more than an error, and
+      // Google may be refusing us: better not to insist.
     }
     return _withoutRepeated(news);
+  }
+
+  /// Searches [keywords] in the articles of [period], when its turn comes: never
+  /// two searches together, even of different readings of this reader. The app
+  /// and the service have one each, so theirs can overlap.
+  Future<List<News>> _searchOnce(
+    Source source,
+    List<String> keywords,
+    String period,
+  ) {
+    final search = _googleTurn.then((_) async {
+      final download = await _downloader.download(
+        source.url.replace(
+          queryParameters: {
+            // The period comes first, so that Google never ignores it.
+            'q': '$period (${keywords.join(' OR ')}) $googleNewsTerms',
+            'hl': 'it',
+            'gl': 'IT',
+            'ceid': 'IT:it',
+          },
+        ),
+        sites: defaultSites[source.key],
+      );
+      return (await _parse(source.kind, download, parseTimeout)).news;
+    });
+    _googleTurn = search
+        .then((_) {}, onError: (_) {})
+        .then((_) => Future.delayed(googlePause));
+    return search;
   }
 }
 
@@ -190,18 +282,21 @@ List<News> _withoutRepeated(List<News> news) =>
     {for (final item in news) item.id: item}.values.toList();
 
 /// Quotes [keywords] and splits them so that each search has at most
-/// [_wordsPerSearch] words.
+/// [_wordsPerSearch] words, counting the "OR" between them. A longer keyword has
+/// a search of its own.
 List<List<String>> _searches(List<String> keywords) {
   final searches = <List<String>>[];
   var room = 0;
   for (final keyword in keywords) {
     final words = keyword.split(' ').length;
-    if (searches.isEmpty || words > room) {
+    // One more for the "OR" before it.
+    if (searches.isEmpty || words + 1 > room) {
       searches.add([]);
-      room = _wordsPerSearch;
+      room = _wordsPerSearch - words;
+    } else {
+      room -= words + 1;
     }
     searches.last.add('"${keyword.replaceAll('"', '')}"');
-    room -= words;
   }
   return searches;
 }

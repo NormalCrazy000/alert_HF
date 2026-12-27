@@ -20,6 +20,9 @@ enum SourceKind {
 
   /// The search of Google News.
   googleNews,
+
+  /// The vulnerabilities of libraries in the GitHub Advisory Database.
+  githubAdvisories,
 }
 
 /// How often a source is checked unless it has its own interval, in seconds. The
@@ -41,6 +44,7 @@ class Source {
     this.active = true,
     this.interval,
     this.isDefault = false,
+    this.allowsLinks = false,
     this.lastSuccess,
     this.error,
     this.since,
@@ -58,6 +62,7 @@ class Source {
     required String url,
     bool active = true,
     int? interval,
+    bool allowsLinks = false,
   }) {
     if (name.trim().isEmpty) {
       throw const InvalidDataException(InvalidData.nameMissing);
@@ -82,6 +87,7 @@ class Source {
       url: uri,
       active: active,
       interval: interval,
+      allowsLinks: allowsLinks,
     );
   }
 
@@ -109,6 +115,10 @@ class Source {
 
   /// Whether it came with the app: such a source can't be deleted.
   final bool isDefault;
+
+  /// Whether the links of its news can be opened, if the settings don't block
+  /// them all.
+  final bool allowsLinks;
 
   /// When it was last read without errors, in UTC.
   final DateTime? lastSuccess;

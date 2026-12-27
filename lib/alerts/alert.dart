@@ -63,6 +63,8 @@ class Alert {
   const Alert({
     required this.id,
     required this.sourceName,
+    required this.allowsLinks,
+    required this.sites,
     required this.filters,
     required this.news,
     required this.state,
@@ -77,6 +79,14 @@ class Alert {
 
   /// The name of the source or, if it was deleted, its address.
   final String sourceName;
+
+  /// Whether its source allows to open its link, or null if the source was
+  /// deleted.
+  final bool? allowsLinks;
+
+  /// The sites that its link is expected to lead to: none if the source was
+  /// deleted.
+  final List<String> sites;
 
   /// The names of the filters that found it, those deleted included.
   final List<String> filters;

@@ -8,6 +8,8 @@ import '../filters/filter.dart';
 import '../forms.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/texts.dart';
+import '../settings/settings_store.dart';
+import '../sources/sites.dart';
 import '../sources/source_list_screen.dart';
 import 'alert.dart';
 import 'alert_store.dart';
@@ -19,6 +21,7 @@ class AlertScreen extends StatefulWidget {
   const AlertScreen({
     super.key,
     required this.store,
+    required this.settings,
     required this.id,
     required this.checks,
     required this.closed,
@@ -26,6 +29,9 @@ class AlertScreen extends StatefulWidget {
 
   /// Where the alert is.
   final AlertStore store;
+
+  /// Where the setting that blocks the links is.
+  final SettingsStore settings;
 
   /// The id of the alert.
   final int id;
@@ -44,6 +50,9 @@ class AlertScreen extends StatefulWidget {
 class _AlertScreenState extends State<AlertScreen> {
   /// The alert shown, or null until it is read or if it is gone.
   Alert? _alert;
+
+  /// Whether the settings block every link.
+  bool _blocksLinks = true;
 
   /// Whether the alert has been looked for.
   bool _isRead = false;
@@ -68,9 +77,11 @@ class _AlertScreenState extends State<AlertScreen> {
   /// Reads the alert again and shows it.
   Future<void> _reload() async {
     final alert = await widget.store.byId(widget.id);
+    final blocksLinks = await widget.settings.blocksLinks();
     if (!mounted) return;
     setState(() {
       _alert = alert;
+      _blocksLinks = blocksLinks;
       _isRead = true;
     });
   }
@@ -82,12 +93,17 @@ class _AlertScreenState extends State<AlertScreen> {
   }
 
   /// Opens [link] in the browser of the phone, if the user agrees to go to that
-  /// site: anyone can write a link in a feed.
-  Future<void> _open(Uri link) async {
+  /// site: anyone can write a link in a feed. It warns if the site is not one of
+  /// [sites], those of the source.
+  Future<void> _open(Uri link, List<String> sites) async {
     final texts = AppLocalizations.of(context);
     final confirmed = await confirm(
       context,
       question: texts.openQuestion(link.host),
+      warning: isOnSites(link, sites) ? null : texts.otherSite,
+      details: isOnSites(link, const [googleNewsSite])
+          ? texts.throughGoogle
+          : null,
       action: texts.open,
     );
     if (!confirmed) return;
@@ -100,6 +116,26 @@ class _AlertScreenState extends State<AlertScreen> {
     if (isOpen || !mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(texts.linkNotOpened)));
+  }
+
+  /// The button to open the [link] of [alert] or, if it can't be opened, why.
+  Widget _link(AppLocalizations texts, Alert alert, Uri link) {
+    final reason = _blocksLinks
+        ? texts.linkBlockedByApp(link.host)
+        : switch (alert.allowsLinks) {
+            null => texts.linkBlockedWithoutSource(link.host),
+            false => texts.linkBlockedBySource(link.host),
+            true when !link.isScheme('https') => texts.linkNotSafe,
+            true when isFile(link) => texts.linkIsFile,
+            true => null,
+          };
+    return reason != null
+        ? Text(reason)
+        : OutlinedButton.icon(
+            onPressed: () => _open(link, alert.sites),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(texts.openLink),
+          );
   }
 
   /// The buttons to handle [alert].
@@ -201,14 +237,7 @@ class _AlertScreenState extends State<AlertScreen> {
         const SizedBox(height: 16),
         Text(news.text),
         const SizedBox(height: 16),
-        if (link != null)
-          link.isScheme('https')
-              ? OutlinedButton.icon(
-                  onPressed: () => _open(link),
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(texts.openLink),
-                )
-              : Text(texts.linkNotSafe),
+        if (link != null) _link(texts, alert, link),
         if (alert.changes.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(texts.changes, style: Theme.of(context).textTheme.titleMedium),

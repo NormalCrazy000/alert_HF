@@ -22,6 +22,7 @@ Parsed parseResponse(SourceKind kind, Uint8List body, {String? charset}) {
     final news = switch (kind) {
       SourceKind.kev => _parseKev(jsonDecode(text) as Map),
       SourceKind.hibp => _parseHibp(jsonDecode(text) as List),
+      SourceKind.githubAdvisories => _parseAdvisories(jsonDecode(text) as List),
       _ => _parseFeed(text),
     };
     return (news: news, total: news.length);
@@ -131,12 +132,13 @@ List<News> _parseKev(Map json) => [
   for (final item in (json['vulnerabilities'] as List).cast<Map>())
     News(
       id: item['cveID'] as String,
-      title: item['vulnerabilityName'] as String,
+      title: withoutDeceptive(item['vulnerabilityName'] as String),
       // The filters look for names of companies and products, and the title
       // doesn't always have both.
-      text:
-          '${item['vendorProject']} ${item['product']}. '
-          '${item['shortDescription']}',
+      text: withoutDeceptive(
+        '${item['vendorProject']} ${item['product']}. '
+        '${item['shortDescription']}',
+      ),
       link: _nvdPage(item['cveID'] as String),
       date: _parseDate(item['dateAdded'] as String),
       // It is what the catalog is about.
@@ -163,8 +165,8 @@ News _parseCve(Map cve) {
   );
   return News(
     id: id,
-    title: id,
-    text: description['value'] as String,
+    title: withoutDeceptive(id),
+    text: withoutDeceptive(description['value'] as String),
     link: _nvdPage(id),
     date: _parseDate(cve['published'] as String),
     severity: _highestSeverity(cve['metrics'] as Map? ?? const {}),
@@ -206,14 +208,55 @@ List<News> _parseHibp(List json) => [
   for (final item in json.cast<Map>())
     News(
       id: item['Name'] as String,
-      title: item['Title'] as String,
+      title: withoutDeceptive(item['Title'] as String),
       // With the site, which the filters may look for.
-      text: '${plainText(item['Description'] as String)} ${item['Domain']}'
-          .trim(),
+      text: withoutDeceptive(
+        '${plainText(item['Description'] as String)} ${item['Domain']}',
+      ).trim(),
       link: Uri.https('haveibeenpwned.com', '/Breach/${item['Name']}'),
       date: _parseDate(item['AddedDate'] as String),
     ),
 ];
+
+/// Reads the advisories of GitHub, but not those withdrawn. The description is
+/// Markdown: a "<script>" in there is part of it.
+List<News> _parseAdvisories(List json) => [
+  for (final item in json.cast<Map>())
+    if (item['withdrawn_at'] == null)
+      News(
+        id: item['ghsa_id'] as String,
+        title: _cut(withoutDeceptive(item['summary'] as String), 500),
+        // The packages come first, so that the cut leaves them: the filters
+        // look for the name of their ecosystem.
+        text: _cut(
+          withoutDeceptive(
+            [
+              for (final entry in item['vulnerabilities'] as List)
+                _describe(entry as Map),
+              '\n${item['description'] ?? ''}',
+            ].join('\n'),
+          ).trim(),
+          20000,
+        ),
+        link: _webLink(item['html_url'] as String),
+        // Not when it was published, even weeks before: only from the review on
+        // it is in the answers, and until then it is no old news.
+        date: _parseDate(item['github_reviewed_at'] as String),
+        severity: Severity.values.asNameMap()[item['severity']],
+        cves: [?item['cve_id'] as String?],
+      ),
+];
+
+/// Returns a line on one of the packages of an advisory, as
+/// "npm axios: >= 1.0.0, < 1.2.0 (fixed in 1.2.0)".
+String _describe(Map vulnerability) {
+  final package = vulnerability['package'] as Map;
+  final range = vulnerability['vulnerable_version_range'];
+  final fixed = vulnerability['first_patched_version'];
+  return '${package['ecosystem']} ${package['name']}'
+      '${range == null ? '' : ': $range'}'
+      '${fixed == null ? '' : ' (fixed in $fixed)'}';
+}
 
 /// The page of NVD about [cve].
 Uri _nvdPage(String cve) => Uri.https('nvd.nist.gov', '/vuln/detail/$cve');
@@ -237,8 +280,10 @@ const _months = [
   'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
 ];
 
-/// The time zones that RSS allows by name, in hours from UTC.
+/// The time zones that RSS allows by name, and those of CERT-EU, in hours from
+/// UTC.
 const _zones = {
+  'CET': 1, 'CEST': 2, //
   'EST': -5, 'EDT': -4, 'CST': -6, 'CDT': -5, //
   'MST': -7, 'MDT': -6, 'PST': -8, 'PDT': -7,
 };
@@ -258,8 +303,8 @@ DateTime? _parseDate(String? text) {
   if (match == null || month == 0) {
     final date = DateTime.tryParse(text);
     if (date == null || date.isUtc) return date;
-    // Without a time zone Dart takes the one of the phone. NVD, the only one
-    // that leaves it out, means UTC.
+    // Without a time zone Dart takes the one of the phone. NVD and
+    // Cisco, which leave it out, mean UTC.
     return DateTime.tryParse('${text}Z') ??
         DateTime.utc(date.year, date.month, date.day);
   }
