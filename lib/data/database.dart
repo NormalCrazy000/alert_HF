@@ -188,6 +188,96 @@ const migrations = [
     'UPDATE sources SET allow_links = default_allow_links '
         'WHERE default_active IS NOT NULL',
   ],
+  [
+    // More default feeds, first on their own: the user may have added some by
+    // hand.
+    '''
+    CREATE TABLE new_sources (
+      key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL,
+      active INTEGER NOT NULL,
+      interval INTEGER,
+      allow_links INTEGER NOT NULL
+    )
+    ''',
+    '''
+    INSERT INTO new_sources (key, name, url, active, interval, allow_links)
+    VALUES
+      ('cybersecurity360', 'Cybersecurity360',
+       'https://www.cybersecurity360.it/feed/',
+       1, NULL, 1),
+      ('insicurezza-digitale', 'Insicurezza Digitale',
+       'https://insicurezzadigitale.com/feed/',
+       0, NULL, 0),
+      ('securityweek', 'SecurityWeek',
+       'https://www.securityweek.com/feed/',
+       1, NULL, 1),
+      ('nodejs', 'Node.js Security',
+       'https://nodejs.org/en/feed/vulnerability.xml',
+       1, 3600, 1),
+      ('spring', 'Spring Security Advisories',
+       'https://spring.io/security.atom',
+       1, 3600, 1),
+      ('oracle', 'Oracle Security Alerts',
+       'https://www.oracle.com/ocom/groups/public/@otn/documents/webcontent/rss-otn-sec.xml',
+       1, 3600, 1),
+      ('kubernetes', 'Kubernetes CVE',
+       'https://kubernetes.io/docs/reference/issues-security/official-cve-feed/feed.xml',
+       1, 3600, 1),
+      ('krebs', 'Krebs on Security',
+       'https://krebsonsecurity.com/feed/',
+       1, NULL, 1),
+      ('the-record', 'The Record',
+       'https://therecord.media/feed/',
+       1, NULL, 1),
+      ('the-register', 'The Register Security',
+       'https://www.theregister.com/security/headlines.atom',
+       0, NULL, 1),
+      ('databreaches', 'DataBreaches.net',
+       'https://databreaches.net/feed/',
+       1, NULL, 1),
+      ('cert-eu', 'CERT-EU',
+       'https://cert.europa.eu/publications/security-advisories-rss',
+       1, 3600, 1),
+      ('cyber-canada', 'Canadian Centre for Cyber Security',
+       'https://www.cyber.gc.ca/api/cccs/rss/v1/get?feed=alerts_advisories&lang=en',
+       1, 3600, 1),
+      ('cisco', 'Cisco Security Advisories',
+       'https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml',
+       1, 3600, 1),
+      ('fortinet', 'Fortinet PSIRT',
+       'https://filestore.fortinet.com/fortiguard/rss/ir.xml',
+       1, 3600, 1)
+    ''',
+    // The key of a feed of the user is its address. Its alerts are looked for
+    // even if it was deleted: they would come back with it.
+    '''
+    UPDATE alerts SET source_key =
+      (SELECT key FROM new_sources WHERE url = source_key)
+    WHERE source_key IN (SELECT url FROM new_sources)
+    ''',
+    // Those added by hand become the default ones, but stay as the user set
+    // them.
+    '''
+    UPDATE sources SET
+      (key, name, default_active, default_interval, default_allow_links) =
+      (SELECT key, name, active, interval, allow_links
+       FROM new_sources WHERE new_sources.url = sources.url)
+    WHERE url IN (SELECT url FROM new_sources)
+    ''',
+    // The others start now.
+    '''
+    INSERT INTO sources
+      (key, name, kind, url, active, interval, default_active,
+       default_interval, allow_links, default_allow_links, since)
+    SELECT key, name, 'feed', url, active, interval, active,
+           interval, allow_links, allow_links, strftime('%s', 'now') * 1000
+    FROM new_sources WHERE url NOT IN (SELECT url FROM sources)
+    ORDER BY rowid
+    ''',
+    'DROP TABLE new_sources',
+  ],
 ];
 
 /// Opens the database at [path], creating or updating it as needed.

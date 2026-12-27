@@ -19,7 +19,11 @@ class SourceStore {
 
   /// Returns every source: the default ones, then the others as they were added.
   Future<List<Source>> all() async {
-    final rows = await _db.query('sources', orderBy: 'id');
+    final rows = await _db.query(
+      'sources',
+      // An update can bring default sources after those of the user.
+      orderBy: 'default_active IS NULL, id',
+    );
     return rows.map(_fromRow).toList();
   }
 

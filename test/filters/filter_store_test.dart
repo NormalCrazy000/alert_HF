@@ -132,6 +132,20 @@ void main() {
       expect(byName['Ubuntu'], isNull);
     });
 
+    test('knows a default source by its address too', () async {
+      // As in a file from when the user had added that feed by hand.
+      const url = 'https://spring.io/security.atom';
+      final unknown = await store.import([
+        Filter(name: 'Nexi', keywords: ['a'], sources: {url}),
+        // The same source twice.
+        Filter(name: 'Altro', keywords: ['a'], sources: {'spring', url}),
+      ], replaceAll: false);
+      expect(unknown, isEmpty);
+      final byName = {for (final f in await store.all()) f.name: f.sources};
+      expect(byName['Nexi'], {'spring'});
+      expect(byName['Altro'], {'spring'});
+    });
+
     test('replacing leaves only what is in the file', () async {
       await store.import(fromFile, replaceAll: true);
       expect(await stored(), {

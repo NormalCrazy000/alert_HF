@@ -27,17 +27,41 @@ void main() {
 
   test('starts with the default sources', () async {
     final sources = await store.all();
-    expect(sources, hasLength(12));
+    expect(sources, hasLength(27));
     expect(sources.every((s) => s.isDefault), isTrue);
     expect(sources.every((s) => s.url.isScheme('https')), isTrue);
     expect(sources.where((s) => !s.active).map((s) => s.key), [
       'debian',
       'microsoft',
+      'insicurezza-digitale',
+      'the-register',
+    ]);
+    expect(sources.where((s) => !s.allowsLinks).map((s) => s.key), [
+      'ransomware-live',
+      'insicurezza-digitale',
+    ]);
+    expect(sources.where((s) => s.interval == 60 * 60).map((s) => s.key), [
+      'nodejs',
+      'spring',
+      'oracle',
+      'kubernetes',
+      'cert-eu',
+      'cyber-canada',
+      'cisco',
+      'fortinet',
     ]);
     expect((await byKey('google-news')).interval, 900);
     expect((await byKey('hibp')).interval, 6 * 60 * 60);
     expect((await byKey('nvd')).interval, isNull);
     expect((await byKey('nvd')).kind, SourceKind.nvd);
+  });
+
+  test('lists the default sources first, even those of an update', () async {
+    await store.save(feed);
+    // As if it had come after the feed.
+    await db.update('sources', {'id': 1000}, where: "key = 'cisco'");
+    final keys = (await store.all()).map((s) => s.key).toList();
+    expect(keys.skip(26), ['cisco', feed.key]);
   });
 
   test('adds, changes and deletes a feed', () async {
@@ -61,7 +85,7 @@ void main() {
     expect((stored.name, stored.interval, stored.active), ('Altro', 60, false));
 
     await store.delete(stored);
-    expect(await store.all(), hasLength(12));
+    expect(await store.all(), hasLength(27));
   });
 
   test('refuses an address that is already there', () async {
@@ -138,7 +162,7 @@ void main() {
 
   test('a default source is never deleted', () async {
     await store.delete(await byKey('nvd'));
-    expect(await store.all(), hasLength(12));
+    expect(await store.all(), hasLength(27));
   });
 
   test('an error keeps the time of the last success', () async {

@@ -94,9 +94,9 @@ class FilterStore {
       }
     }
     await batch.commit(noResult: true);
-    final known = await txn.query('sources', columns: ['key']);
+    final known = await txn.query('sources', columns: ['key', 'url']);
     return {for (final filter in filters) ...?filter.sources}
-        .difference({for (final row in known) row['key']});
+        .difference({for (final row in known) ...row.values});
   });
 }
 
@@ -141,10 +141,12 @@ void _write(Batch batch, Filter filter, Filter? stored) {
     batch.delete('filter_sources', where: 'filter_id = ?', whereArgs: [id]);
   }
   for (final key in filter.sources ?? const <String>{}) {
-    // By name, as the id of a new filter is not known yet.
+    // By name, as the id of a new filter is not known yet. The source by address
+    // too: a feed of the user can have become a default one after the file was
+    // exported. So a file can name the same source twice.
     batch.rawInsert(
-      'INSERT INTO filter_sources SELECT filters.id, sources.id '
-      'FROM filters, sources WHERE name_key = ? AND key = ?',
+      'INSERT OR IGNORE INTO filter_sources SELECT filters.id, sources.id '
+      'FROM filters, sources WHERE name_key = ? AND ? IN (key, url)',
       [filter.nameKey, key],
     );
   }

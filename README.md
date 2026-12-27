@@ -69,7 +69,7 @@ Save each export as a new file: the proposed name has the date and time. If you 
 
 The format is the same in both languages: a file exported in one can be imported in the other.
 `minSeverity` is `low`, `medium`, `high`, `critical` or `null`. Unknown fields are refused.
-`sources` is `null` for all the sources, or lists the chosen ones: the default ones by the code in the table below, the others by address. Those that are not on the phone are ignored and reported.
+`sources` is `null` for all the sources, or lists the chosen ones: the default ones by the code in the table below, the others by address. The address of a default source works too, as in files exported before it became one. Those that are not on the phone are ignored and reported.
 Files with `"version": 1`, without `sources`, can still be imported.
 
 ## Sources
@@ -88,9 +88,25 @@ Files with `"version": 1`, without `sources`, can still be imported.
 | Google News Italia | `google-news` | Italian articles of the last 7 days, searched with the words of each active filter |
 | Debian (off) | `debian` | Debian security updates |
 | Microsoft MSRC (off) | `microsoft` | vulnerabilities of Microsoft products, 3.5 MB per reading |
+| Cybersecurity360 | `cybersecurity360` | Italian news |
+| Insicurezza Digitale (off) | `insicurezza-digitale` | Italian news |
+| SecurityWeek | `securityweek` | news |
+| Node.js Security | `nodejs` | Node.js security releases |
+| Spring Security Advisories | `spring` | vulnerabilities of the Spring projects |
+| Oracle Security Alerts | `oracle` | security updates of Oracle products, Java included |
+| Kubernetes CVE | `kubernetes` | vulnerabilities of Kubernetes |
+| Krebs on Security | `krebs` | news and investigations |
+| The Record | `the-record` | news |
+| The Register Security (off) | `the-register` | news |
+| DataBreaches.net | `databreaches` | news about data breaches |
+| CERT-EU | `cert-eu` | advisories for the institutions of the European Union |
+| Canadian Centre for Cyber Security | `cyber-canada` | alerts and advisories on many products |
+| Cisco Security Advisories | `cisco` | vulnerabilities of Cisco products |
+| Fortinet PSIRT | `fortinet` | vulnerabilities of Fortinet products |
 
 - You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state, interval and permission to open links.
-- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned. The minimum is 60.
+- If an update brings a default source that you had already added by hand, with the same address, yours becomes the default one: it keeps its alerts, state, interval and permission to open links.
+- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned, and one hour for Node.js, Spring, Oracle, Kubernetes, CERT-EU, the Canadian Centre for Cyber Security, Cisco and Fortinet. The minimum is 60.
 - **Try source** reads it at once and shows what it returns. For NVD, about the last day is enough.
 - **Google News gets the words to look for** of the active filters that use it. If you don't want that, switch it off or remove it from the filter.
 
@@ -108,7 +124,7 @@ Files with `"version": 1`, without `sources`, can still be imported.
 A hacked source could publish links that deceive, and on a phone that is not up to date opening a page can be enough to be attacked. So a link opens only if both of these allow it:
 
 - **Never open links**, in the settings, is off. It starts on, and blocks the links of every source.
-- **Allow opening links**, in the source, is on. It starts on for the default sources, except Ransomware.live, and off for the feeds you add. It goes back off if you change the address of the feed.
+- **Allow opening links**, in the source, is on. It starts on for the default sources, except Ransomware.live and Insicurezza Digitale, and off for the feeds you add. It goes back off if you change the address of the feed.
 
 When a link is blocked, the alert says by what, and shows its site. The links of a deleted source are always blocked.
 

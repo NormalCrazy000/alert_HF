@@ -37,7 +37,7 @@ I link sono bloccati finché non li accendi: su un telefono non aggiornato può 
 - Test: sottodomini e siti dal nome simile, file con maiuscole o codificati, reindirizzamento vietato, emoji intatte, avviso vecchio non segnato come modificato, ogni fonte predefinita con i suoi siti.
 - `README.md` (in inglese): sezione sulla sicurezza.
 
-## [ ] 2. nuovi-feed: Nuovi feed predefiniti
+## [x] 2. nuovi-feed: Nuovi feed predefiniti
 
 Quindici feed in più tra le fonti predefinite, italiani e internazionali: notizie per i vendor, bollettini ufficiali per il software.
 Usano il lettore RSS/Atom che c'è già.

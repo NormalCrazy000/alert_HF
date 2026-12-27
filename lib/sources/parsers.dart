@@ -239,8 +239,10 @@ const _months = [
   'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
 ];
 
-/// The time zones that RSS allows by name, in hours from UTC.
+/// The time zones that RSS allows by name, and those of CERT-EU, in hours from
+/// UTC.
 const _zones = {
+  'CET': 1, 'CEST': 2, //
   'EST': -5, 'EDT': -4, 'CST': -6, 'CDT': -5, //
   'MST': -7, 'MDT': -6, 'PST': -8, 'PDT': -7,
 };
@@ -260,8 +262,8 @@ DateTime? _parseDate(String? text) {
   if (match == null || month == 0) {
     final date = DateTime.tryParse(text);
     if (date == null || date.isUtc) return date;
-    // Without a time zone Dart takes the one of the phone. NVD, the only one
-    // that leaves it out, means UTC.
+    // Without a time zone Dart takes the one of the phone. NVD and
+    // Cisco, which leave it out, mean UTC.
     return DateTime.tryParse('${text}Z') ??
         DateTime.utc(date.year, date.month, date.day);
   }

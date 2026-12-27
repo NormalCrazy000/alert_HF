@@ -15,6 +15,22 @@ const defaultSites = {
   'google-news': [googleNewsSite],
   'debian': ['debian.org'],
   'microsoft': ['microsoft.com'],
+  'cybersecurity360': ['cybersecurity360.it'],
+  'insicurezza-digitale': ['insicurezzadigitale.com'],
+  'securityweek': ['securityweek.com'],
+  'nodejs': ['nodejs.org'],
+  'spring': ['spring.io'],
+  'oracle': ['oracle.com'],
+  // All of its links lead to GitHub.
+  'kubernetes': ['kubernetes.io', 'github.com'],
+  'krebs': ['krebsonsecurity.com'],
+  'the-record': ['therecord.media'],
+  'the-register': ['theregister.com'],
+  'databreaches': ['databreaches.net'],
+  'cert-eu': ['cert.europa.eu'],
+  'cyber-canada': ['cyber.gc.ca'],
+  'cisco': ['cisco.com'],
+  'fortinet': ['fortinet.com'],
 };
 
 /// The site whose links lead to the articles of others.
