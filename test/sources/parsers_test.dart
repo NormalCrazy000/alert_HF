@@ -246,6 +246,132 @@ void main() {
         'https://haveibeenpwned.com/Breach/000webhost',
       );
     });
+
+    test('GitHub advisories, without the one withdrawn', () {
+      final news = saved('github_advisories.json', SourceKind.githubAdvisories);
+      expect(news.map((n) => n.id), [
+        'GHSA-q57w-g8rw-8595',
+        'GHSA-5948-5q78-cvg6',
+        'GHSA-fcw5-h6vw-hqqh',
+      ]);
+      expect(
+        news.first.title,
+        'Snowflake drivers: Workload identity attestation generated before '
+        'login host validation',
+      );
+      expect(
+        news.first.text,
+        startsWith(
+          'npm snowflake-sdk: >= 2.1.1, < 3.3.0 (fixed in 3.3.0)\n'
+          'pip snowflake-connector-python: >= 3.14.1, < 4.7.3 (fixed in 4.7.3)\n',
+        ),
+      );
+      // Not all of them have a version that fixes it.
+      expect(
+        news.first.text,
+        contains(
+          '\ngo github.com/snowflakedb/gosnowflake: >= 1.15.0, <= 1.19.1\n',
+        ),
+      );
+      expect(
+        news.first.text,
+        contains('(fixed in 2.2.0)\n\nIn affected Snowflake drivers, '),
+      );
+      expect(
+        news.first.link.toString(),
+        'https://github.com/advisories/GHSA-q57w-g8rw-8595',
+      );
+      expect(news.first.date, DateTime.utc(2026, 12, 22, 19, 45, 53));
+      expect(news.first.cves, ['CVE-2026-86600']);
+      // GitHub reviews some before they have a CVE.
+      expect(news[1].cves, isEmpty);
+      expect(news.map((n) => n.severity), [
+        Severity.high,
+        Severity.high,
+        Severity.medium,
+      ]);
+      for (final item in news) {
+        expect(
+          isOnSites(item.link!, defaultSites['github-pip']!),
+          isTrue,
+          reason: item.id,
+        );
+      }
+    });
+  });
+
+  /// The news in an answer of GitHub with one advisory, changed by [fields].
+  List<News> advisory(Map<String, Object?> fields) => parseResponse(
+    SourceKind.githubAdvisories,
+    utf8.encode(
+      jsonEncode([
+        {
+          'ghsa_id': 'GHSA-1',
+          'cve_id': null,
+          'html_url': 'https://github.com/advisories/GHSA-1',
+          'summary': 'x',
+          'description': 'x',
+          'severity': 'high',
+          'published_at': '2026-12-01T00:00:00Z',
+          'github_reviewed_at': '2026-12-25T00:00:00Z',
+          'withdrawn_at': null,
+          'vulnerabilities': [
+            {
+              'package': {'ecosystem': 'npm', 'name': 'axios'},
+              'vulnerable_version_range': '< 2',
+              'first_patched_version': null,
+            },
+          ],
+          ...fields,
+        },
+      ]),
+    ),
+  ).news;
+
+  test('dates a GitHub advisory by its review, not its publication', () {
+    // Published on the 1st: by that date it would look like old news.
+    expect(advisory({}).single.date, DateTime.utc(2026, 12, 25));
+  });
+
+  test('reads the severities of GitHub, and no other', () {
+    for (final (name, severity) in [
+      ('critical', Severity.critical),
+      ('high', Severity.high),
+      ('medium', Severity.medium),
+      ('low', Severity.low),
+      ('unknown', null),
+      (null, null),
+    ]) {
+      expect(
+        advisory({'severity': name}).single.severity,
+        severity,
+        reason: name,
+      );
+    }
+  });
+
+  test('reads a GitHub advisory with the fields that can be null', () {
+    final news = advisory({
+      // Markdown, not HTML: this is not a tag.
+      'description': 'via <script>',
+      'vulnerabilities': [
+        {
+          'package': {'ecosystem': 'npm', 'name': 'axios'},
+          'vulnerable_version_range': null,
+          'first_patched_version': null,
+        },
+      ],
+    }).single;
+    expect(news.text, 'npm axios\n\nvia <script>');
+    expect(advisory({'description': null}).single.text, 'npm axios: < 2');
+  });
+
+  test('cuts the endless titles and texts of GitHub', () {
+    final news = advisory({'summary': 'a' * 1000, 'description': 'b' * 50000})
+        .single;
+    expect(news.title, 'a' * 500);
+    expect(news.text, hasLength(20000));
+    expect(news.text, startsWith('npm axios: < 2\n\nb'));
   });
 
   test('without a severity NVD news has none', () {
@@ -382,6 +508,13 @@ void main() {
         '[{"Name": "x", "Title": "$bad", "Description": "$bad", '
             '"Domain": "$bad", "AddedDate": "2026-12-25T00:00:00Z"}]',
       ),
+      (
+        SourceKind.githubAdvisories,
+        '[{"ghsa_id": "x", "summary": "$bad", "description": "$bad", '
+            '"html_url": "https://github.com/advisories/x", '
+            '"github_reviewed_at": "2026-12-25T00:00:00Z", "vulnerabilities": '
+            '[{"package": {"ecosystem": "npm", "name": "$bad"}}]}]',
+      ),
     ]) {
       final news = parseResponse(kind, utf8.encode(body)).news.single;
       expect(news.title, 'ab', reason: kind.name);
@@ -465,7 +598,12 @@ void main() {
     });
 
     test('JSON of another shape is refused', () {
-      for (final kind in [SourceKind.kev, SourceKind.nvd, SourceKind.hibp]) {
+      for (final kind in [
+        SourceKind.kev,
+        SourceKind.nvd,
+        SourceKind.hibp,
+        SourceKind.githubAdvisories,
+      ]) {
         for (final body in [
           '',
           'null',

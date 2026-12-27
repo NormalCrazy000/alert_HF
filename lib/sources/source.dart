@@ -20,6 +20,9 @@ enum SourceKind {
 
   /// The search of Google News.
   googleNews,
+
+  /// The vulnerabilities of libraries in the GitHub Advisory Database.
+  githubAdvisories,
 }
 
 /// How often a source is checked unless it has its own interval, in seconds. The

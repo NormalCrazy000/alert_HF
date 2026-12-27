@@ -113,7 +113,10 @@ class SourceReader {
           checkpoint: Checkpoint(time: now),
           onlyChanges: false,
         );
-      case SourceKind.feed || SourceKind.kev || SourceKind.hibp:
+      case SourceKind.feed ||
+          SourceKind.kev ||
+          SourceKind.hibp ||
+          SourceKind.githubAdvisories:
         final download = await _downloader.download(
           source.url,
           etag: from?.etag,

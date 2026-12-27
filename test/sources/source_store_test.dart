@@ -27,7 +27,7 @@ void main() {
 
   test('starts with the default sources', () async {
     final sources = await store.all();
-    expect(sources, hasLength(27));
+    expect(sources, hasLength(31));
     expect(sources.every((s) => s.isDefault), isTrue);
     expect(sources.every((s) => s.url.isScheme('https')), isTrue);
     expect(sources.where((s) => !s.active).map((s) => s.key), [
@@ -49,11 +49,16 @@ void main() {
       'cyber-canada',
       'cisco',
       'fortinet',
+      'github-maven',
+      'github-npm',
+      'github-pip',
+      'github-composer',
     ]);
     expect((await byKey('google-news')).interval, 900);
     expect((await byKey('hibp')).interval, 6 * 60 * 60);
     expect((await byKey('nvd')).interval, isNull);
     expect((await byKey('nvd')).kind, SourceKind.nvd);
+    expect((await byKey('github-pip')).kind, SourceKind.githubAdvisories);
   });
 
   test('lists the default sources first, even those of an update', () async {
@@ -61,7 +66,7 @@ void main() {
     // As if it had come after the feed.
     await db.update('sources', {'id': 1000}, where: "key = 'cisco'");
     final keys = (await store.all()).map((s) => s.key).toList();
-    expect(keys.skip(26), ['cisco', feed.key]);
+    expect(keys.skip(30), ['cisco', feed.key]);
   });
 
   test('adds, changes and deletes a feed', () async {
@@ -85,7 +90,7 @@ void main() {
     expect((stored.name, stored.interval, stored.active), ('Altro', 60, false));
 
     await store.delete(stored);
-    expect(await store.all(), hasLength(27));
+    expect(await store.all(), hasLength(31));
   });
 
   test('refuses an address that is already there', () async {
@@ -162,7 +167,7 @@ void main() {
 
   test('a default source is never deleted', () async {
     await store.delete(await byKey('nvd'));
-    expect(await store.all(), hasLength(27));
+    expect(await store.all(), hasLength(31));
   });
 
   test('an error keeps the time of the last success', () async {

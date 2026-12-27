@@ -278,6 +278,59 @@ const migrations = [
     ''',
     'DROP TABLE new_sources',
   ],
+  [
+    // The libraries in the GitHub Advisory Database, a source for each
+    // ecosystem. GitHub allows 60 requests an hour, so one an hour each.
+    '''
+    CREATE TABLE new_sources (
+      key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL
+    )
+    ''',
+    '''
+    INSERT INTO new_sources (key, name, url)
+    VALUES
+      ('github-maven', 'GitHub: Maven',
+       'https://api.github.com/advisories?ecosystem=maven&type=reviewed&sort=published&direction=desc&per_page=100'),
+      ('github-npm', 'GitHub: npm',
+       'https://api.github.com/advisories?ecosystem=npm&type=reviewed&sort=published&direction=desc&per_page=100'),
+      ('github-pip', 'GitHub: pip',
+       'https://api.github.com/advisories?ecosystem=pip&type=reviewed&sort=published&direction=desc&per_page=100'),
+      ('github-composer', 'GitHub: Composer',
+       'https://api.github.com/advisories?ecosystem=composer&type=reviewed&sort=published&direction=desc&per_page=100')
+    ''',
+    // The user may have added one as a feed. It can have the alerts of an
+    // address it had before.
+    '''
+    UPDATE alerts SET source_key =
+      (SELECT key FROM new_sources WHERE url = source_key)
+    WHERE source_key IN (SELECT url FROM new_sources)
+    ''',
+    // It could never be read as a feed, so it starts now too, without its old
+    // errors, but stays as the user set it.
+    '''
+    UPDATE sources SET
+      (key, name, kind, default_active, default_interval, default_allow_links,
+       since) =
+      (SELECT key, name, 'githubAdvisories', 1, 3600, 1,
+              strftime('%s', 'now') * 1000
+       FROM new_sources WHERE new_sources.url = sources.url),
+      error = NULL, last_check = NULL, failing = 0, last_failure = NULL,
+      reported = 0
+    WHERE url IN (SELECT url FROM new_sources)
+    ''',
+    '''
+    INSERT INTO sources
+      (key, name, kind, url, active, interval, default_active,
+       default_interval, allow_links, default_allow_links, since)
+    SELECT key, name, 'githubAdvisories', url, 1, 3600, 1,
+           3600, 1, 1, strftime('%s', 'now') * 1000
+    FROM new_sources WHERE url NOT IN (SELECT url FROM sources)
+    ORDER BY rowid
+    ''',
+    'DROP TABLE new_sources',
+  ],
 ];
 
 /// Opens the database at [path], creating or updating it as needed.

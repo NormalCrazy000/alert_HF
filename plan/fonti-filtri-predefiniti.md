@@ -73,7 +73,7 @@ Usano il lettore RSS/Atom che c'è già.
 - `test/sources/`: risposte reali ridotte di Node.js, Spring, Oracle, Kubernetes, CERT-EU, Canada, Cisco e Fortinet, lette dal lettore.
 - `README.md` (in inglese): righe nuove nella tabella delle fonti e intervalli.
 
-## [ ] 3. librerie-github: Vulnerabilità delle librerie da GitHub
+## [x] 3. librerie-github: Vulnerabilità delle librerie da GitHub
 
 Nuovo tipo di fonte che legge il GitHub Advisory Database: librerie Java, Node, Python e PHP, con gravità e versioni colpite.
 Copre casi come log4j o axios, che i feed delle piattaforme non riportano.
@@ -84,7 +84,7 @@ Copre casi come log4j o axios, che i feed delle piattaforme non riportano.
 - Indirizzo: `https://api.github.com/advisories?ecosystem=<ecosistema>&type=reviewed&sort=published&direction=desc&per_page=100`.
 - Una sola richiesta, senza altre pagine: le ultime 100 coprono almeno 18 giorni (misurato il 27/12/2026). Pesa circa 200 KB compressi.
 - Intervallo di 3600 secondi, con l'ETag già gestito: GitHub concede 60 richieste l'ora per indirizzo IP. Oltre il limite, la fonte mostra l'errore HTTP come le altre.
-- Ogni avviso: id `ghsa_id`, titolo `summary`, link `html_url`, data `published_at`, CVE da `cve_id` se presente.
+- Ogni avviso: id `ghsa_id`, titolo `summary`, link `html_url`, data `github_reviewed_at`, CVE da `cve_id` se presente. Non `published_at`: GitHub può verificare un avviso settimane dopo averlo pubblicato, e l'app lo crederebbe già vecchio.
 - Testo: per ogni pacchetto ecosistema, nome, versioni colpite e prima versione corretta (può mancare); poi la descrizione. Il nome dell'ecosistema deve sempre comparire: i filtri lo cercano.
 - Titolo e testo hanno gli stessi limiti dei feed: 500 e 20.000 caratteri.
 - Gravità: `critical`, `high`, `medium`, `low`; ogni altro valore vale come assente. La soglia sta nei filtri, non nell'indirizzo.

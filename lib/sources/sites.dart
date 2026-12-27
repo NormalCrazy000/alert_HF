@@ -31,6 +31,10 @@ const defaultSites = {
   'cyber-canada': ['cyber.gc.ca'],
   'cisco': ['cisco.com'],
   'fortinet': ['fortinet.com'],
+  'github-maven': ['github.com', 'api.github.com'],
+  'github-npm': ['github.com', 'api.github.com'],
+  'github-pip': ['github.com', 'api.github.com'],
+  'github-composer': ['github.com', 'api.github.com'],
 };
 
 /// The site whose links lead to the articles of others.

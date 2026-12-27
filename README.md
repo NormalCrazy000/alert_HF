@@ -103,11 +103,18 @@ Files with `"version": 1`, without `sources`, can still be imported.
 | Canadian Centre for Cyber Security | `cyber-canada` | alerts and advisories on many products |
 | Cisco Security Advisories | `cisco` | vulnerabilities of Cisco products |
 | Fortinet PSIRT | `fortinet` | vulnerabilities of Fortinet products |
+| GitHub: Maven | `github-maven` | vulnerabilities of Java libraries |
+| GitHub: npm | `github-npm` | vulnerabilities of Node.js libraries |
+| GitHub: pip | `github-pip` | vulnerabilities of Python libraries |
+| GitHub: Composer | `github-composer` | vulnerabilities of PHP libraries |
 
 - You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state, interval and permission to open links.
 - If an update brings a default source that you had already added by hand, with the same address, yours becomes the default one: it keeps its alerts, state, interval and permission to open links.
-- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned, and one hour for Node.js, Spring, Oracle, Kubernetes, CERT-EU, the Canadian Centre for Cyber Security, Cisco and Fortinet. The minimum is 60.
+- The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned, and one hour for Node.js, Spring, Oracle, Kubernetes, CERT-EU, the Canadian Centre for Cyber Security, Cisco, Fortinet and the GitHub sources. The minimum is 60.
 - **Try source** reads it at once and shows what it returns. For NVD, about the last day is enough.
+- The GitHub sources read the last 100 reviewed advisories of the [GitHub Advisory Database](https://github.com/advisories), one source per ecosystem, without an account. The text lists the ecosystem, name, vulnerable versions and first fixed version of each package. Withdrawn advisories are left out. The date is that of the review, which can come weeks after the publication: an advisory reviewed when 100 newer ones are already out is never read.
+- GitHub allows 60 requests an hour from one IP address, shared by everything on the same network. Over the limit the source shows an HTTP error, and is read again at its next check. So don't shorten the interval of these sources too much.
+- An advisory on packages of several ecosystems is one alert in each of their sources, and the same CVE can come from NVD too.
 - **Google News gets the words to look for** of the active filters that use it. If you don't want that, switch it off or remove it from the filter.
 
 ### Security
@@ -116,8 +123,8 @@ Files with `"version": 1`, without `sources`, can still be imported.
 - Nobody has verified the feeds you add: their news can be false. The app says so before it saves a new address.
 - Control characters, invisible ones and those that turn around the direction of the text are removed from titles and texts, as they can make them look like others.
 - At most 10 MB per answer, 30 seconds to download it and 30 to read it.
-- Of the feeds, the first 500 characters of the title and 20,000 of the text are kept: words after that point are not found.
-- Only RSS, Atom, RDF or JSON text is accepted. HTML in the news becomes plain text; images, attachments and article pages are never downloaded.
+- Of the feeds and the GitHub advisories, the first 500 characters of the title and 20,000 of the text are kept: words after that point are not found.
+- Only RSS, Atom, RDF or JSON text is accepted. HTML in the news becomes plain text; images, attachments and article pages are never downloaded. The descriptions of GitHub are Markdown, shown as they are written.
 
 #### Links
 

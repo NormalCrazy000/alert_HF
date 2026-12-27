@@ -22,6 +22,7 @@ Parsed parseResponse(SourceKind kind, Uint8List body, {String? charset}) {
     final news = switch (kind) {
       SourceKind.kev => _parseKev(jsonDecode(text) as Map),
       SourceKind.hibp => _parseHibp(jsonDecode(text) as List),
+      SourceKind.githubAdvisories => _parseAdvisories(jsonDecode(text) as List),
       _ => _parseFeed(text),
     };
     return (news: news, total: news.length);
@@ -216,6 +217,46 @@ List<News> _parseHibp(List json) => [
       date: _parseDate(item['AddedDate'] as String),
     ),
 ];
+
+/// Reads the advisories of GitHub, but not those withdrawn. The description is
+/// Markdown: a "<script>" in there is part of it.
+List<News> _parseAdvisories(List json) => [
+  for (final item in json.cast<Map>())
+    if (item['withdrawn_at'] == null)
+      News(
+        id: item['ghsa_id'] as String,
+        title: _cut(withoutDeceptive(item['summary'] as String), 500),
+        // The packages come first, so that the cut leaves them: the filters
+        // look for the name of their ecosystem.
+        text: _cut(
+          withoutDeceptive(
+            [
+              for (final entry in item['vulnerabilities'] as List)
+                _describe(entry as Map),
+              '\n${item['description'] ?? ''}',
+            ].join('\n'),
+          ).trim(),
+          20000,
+        ),
+        link: _webLink(item['html_url'] as String),
+        // Not when it was published, even weeks before: only from the review on
+        // it is in the answers, and until then it is no old news.
+        date: _parseDate(item['github_reviewed_at'] as String),
+        severity: Severity.values.asNameMap()[item['severity']],
+        cves: [?item['cve_id'] as String?],
+      ),
+];
+
+/// Returns a line on one of the packages of an advisory, as
+/// "npm axios: >= 1.0.0, < 1.2.0 (fixed in 1.2.0)".
+String _describe(Map vulnerability) {
+  final package = vulnerability['package'] as Map;
+  final range = vulnerability['vulnerable_version_range'];
+  final fixed = vulnerability['first_patched_version'];
+  return '${package['ecosystem']} ${package['name']}'
+      '${range == null ? '' : ': $range'}'
+      '${fixed == null ? '' : ' (fixed in $fixed)'}';
+}
 
 /// The page of NVD about [cve].
 Uri _nvdPage(String cve) => Uri.https('nvd.nist.gov', '/vuln/detail/$cve');

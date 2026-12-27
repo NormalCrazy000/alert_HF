@@ -72,8 +72,8 @@ void _tests(AppLocalizations texts) {
 
   testWidgets('lists the sources and switches them', (tester) async {
     await start(tester);
-    expect(find.byType(ListTile), findsNWidgets(27));
-    expect(find.text(texts.neverChecked), findsNWidgets(27));
+    expect(find.byType(ListTile), findsNWidgets(31));
+    expect(find.text(texts.neverChecked), findsNWidgets(31));
     expect(find.textContaining(texts.googleNotice), findsOneWidget);
     await tap(
       tester,
@@ -140,7 +140,7 @@ void _tests(AppLocalizations texts) {
     await tap(tester, find.text(texts.save));
     expect(find.text(texts.unverifiedDetails), findsOneWidget);
     await tap(tester, find.text(texts.cancel));
-    expect(await store.all(), hasLength(27));
+    expect(await store.all(), hasLength(31));
     await tap(tester, find.text(texts.save));
     await tap(tester, find.text(texts.goOn));
     expect(tile('Mio'), findsOneWidget);
@@ -186,7 +186,7 @@ void _tests(AppLocalizations texts) {
     await tap(tester, tile('Altro'));
     await tap(tester, find.byTooltip(texts.delete));
     await tap(tester, find.text(texts.delete));
-    expect(await store.all(), hasLength(27));
+    expect(await store.all(), hasLength(31));
   });
 
   testWidgets('a default source changes only its schedule and links', (

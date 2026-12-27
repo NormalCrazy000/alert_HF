@@ -72,6 +72,26 @@ void main() {
     expect(reading.onlyChanges, isTrue);
   });
 
+  test('reads the GitHub advisories in one request, and only if new', () async {
+    final source = sourceOf(SourceKind.githubAdvisories);
+    final reader = readerOf(
+      (request) => request.headers['if-none-match'] == 'W/"a"'
+          ? http.Response('', 304)
+          : http.Response('[]', 200, headers: {'etag': 'W/"a"'}),
+    );
+    final first = await reader.read(source, filters: []);
+    expect(first.onlyChanges, isFalse);
+    expect(requests, [source.url]);
+    final second = await reader.read(
+      source,
+      filters: [],
+      from: first.checkpoint,
+    );
+    expect(second.onlyChanges, isTrue);
+    expect(second.checkpoint.etag, 'W/"a"');
+    expect(requests, [source.url, source.url]);
+  });
+
   test('only the default sources are held to their sites', () async {
     Future<Reading> read(String key, SourceKind kind) =>
         readerOf(
@@ -97,6 +117,7 @@ void main() {
       ('cert-agid', SourceKind.feed),
       ('google-news', SourceKind.googleNews),
       ('nvd', SourceKind.nvd),
+      ('github-npm', SourceKind.githubAdvisories),
     ]) {
       await expectLater(
         read(key, kind),
