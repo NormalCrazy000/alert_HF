@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:alert_hf/data/database.dart';
 import 'package:alert_hf/filters/filter_store.dart';
+import 'package:alert_hf/settings/settings_store.dart';
 import 'package:alert_hf/sources/source_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,6 +150,33 @@ void main() {
       expect(source.since!.isAfter(before), isTrue);
       expect(source.checkpoint, isNull);
     }
+    await db.close();
+  });
+
+  test('links are allowed only for the default sources but one', () async {
+    var db = await openAppDatabase(
+      databaseFactoryFfi,
+      path,
+      steps: migrations.take(4).toList(),
+    );
+    await db.insert('sources', {
+      'key': 'https://example.org/feed',
+      'name': 'Mio',
+      'kind': 'feed',
+      'url': 'https://example.org/feed',
+      'active': 1,
+    });
+    await db.close();
+
+    db = await openAppDatabase(databaseFactoryFfi, path);
+    final sources = await SourceStore(db).all();
+    expect(sources, hasLength(13));
+    expect(sources.where((s) => !s.allowsLinks).map((s) => s.key), [
+      'ransomware-live',
+      'https://example.org/feed',
+    ]);
+    // For who already has the app too.
+    expect(await SettingsStore(db).blocksLinks(), isTrue);
     await db.close();
   });
 

@@ -17,10 +17,10 @@ What you write, the names of the sources and the news stay in their own language
 **Check now** reads the active sources and keeps, as alerts, the news that at least one active filter looks for. News found by several filters is one alert, with the names of them all; articles of different sources about the same attack stay separate.
 
 - An alert is **New**, **Seen** or **Resolved**. You choose the last two when you open it.
-- If its title, text, severity or "already exploited" changes, it goes back to **New**, and shows how it was before and after. Dates, links and spaces don't count. For Google News only the title does, as the rest changes all the time.
+- If its title, text, severity or "already exploited" changes, it goes back to **New**, and shows how it was before and after. Dates, links, spaces and [characters that can deceive](#security) don't count. For Google News only the title does, as the rest changes all the time.
 - A **muted** alert still records its changes, but doesn't notify them.
 - For a filter that is new, or now looks for something else, and for a source just switched on, the news already there enters as **Seen**. News over 7 days old stays hidden until it changes. NVD also tells of old CVEs that have just changed: those never seen before come in as **New** only if they are critical or already exploited, otherwise they stay hidden.
-- Links open in the browser of the phone, only if they are HTTPS and after you confirm the site.
+- Links are blocked until you turn them on: see [Links](#links). They open in the browser of the phone, only if they are HTTPS and after you confirm the site.
 - Deleting a filter leaves its alerts. An alert is deleted when its news has been gone from the source for 365 days.
 
 ### Automatic check
@@ -89,17 +89,36 @@ Files with `"version": 1`, without `sources`, can still be imported.
 | Debian (off) | `debian` | Debian security updates |
 | Microsoft MSRC (off) | `microsoft` | vulnerabilities of Microsoft products, 3.5 MB per reading |
 
-- You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state and interval.
+- You can add RSS, Atom or RDF feeds. The default sources can be switched off but not deleted; **Restore defaults**, in the menu, puts them back to their initial state, interval and permission to open links.
 - The interval between checks is 300 seconds, which you can change in the settings, unless the source has its own: 900 for Google News, 6 hours for Have I Been Pwned. The minimum is 60.
 - **Try source** reads it at once and shows what it returns. For NVD, about the last day is enough.
 - **Google News gets the words to look for** of the active filters that use it. If you don't want that, switch it off or remove it from the filter.
 
 ### Security
 
-- HTTPS only, in redirects too (at most 5), and never to the local network.
+- HTTPS only, in redirects too (at most 5), and never to the local network. The default sources can only redirect to their own [sites](#links).
+- Nobody has verified the feeds you add: their news can be false. The app says so before it saves a new address.
+- Control characters, invisible ones and those that turn around the direction of the text are removed from titles and texts, as they can make them look like others.
 - At most 10 MB per answer, 30 seconds to download it and 30 to read it.
 - Of the feeds, the first 500 characters of the title and 20,000 of the text are kept: words after that point are not found.
 - Only RSS, Atom, RDF or JSON text is accepted. HTML in the news becomes plain text; images, attachments and article pages are never downloaded.
+
+#### Links
+
+A hacked source could publish links that deceive, and on a phone that is not up to date opening a page can be enough to be attacked. So a link opens only if both of these allow it:
+
+- **Never open links**, in the settings, is off. It starts on, and blocks the links of every source.
+- **Allow opening links**, in the source, is on. It starts on for the default sources, except Ransomware.live, and off for the feeds you add. It goes back off if you change the address of the feed.
+
+When a link is blocked, the alert says by what, and shows its site. The links of a deleted source are always blocked.
+
+When links are allowed:
+
+- The app knows the sites of each default source: they are in [lib/sources/sites.dart](lib/sources/sites.dart). For a feed you add, it is the one of its address. Subdomains are included. If a link leads to another site, the app warns you before opening it.
+- The links of Google News go through Google: the app can't tell where they end.
+- Links straight to a program, a script or an archive, such as `.apk`, `.exe` or `.zip`, don't open, not even with a `/`, a dot, a space or a `;` parameter after them. PDFs do, as many bulletins are.
+
+**Known limit**: a site can start a download from a normal address too. If your browser downloads a file you didn't ask for, don't open it.
 
 ## Building the APK
 

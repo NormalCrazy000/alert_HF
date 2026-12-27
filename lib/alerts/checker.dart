@@ -7,6 +7,7 @@ import '../filters/filter_store.dart';
 import '../filters/text_match.dart';
 import '../settings/settings_store.dart';
 import '../sources/news.dart';
+import '../sources/plain_text.dart';
 import '../sources/source.dart';
 import '../sources/source_reader.dart';
 import '../sources/source_store.dart';
@@ -437,10 +438,10 @@ class _Saving {
       return;
     }
     final hasChanged =
-        _solid(title) != _solid(news.title) ||
+        !_isSame(title, news.title) ||
         // Google News changes everything but the title all the time.
         source.kind != SourceKind.googleNews &&
-            (_solid(text) != _solid(news.text) ||
+            (!_isSame(text, news.text) ||
                 severity != news.severity?.name ||
                 (row['exploited'] == 1) != news.exploited);
     final columns = _columns(news);
@@ -537,6 +538,17 @@ Map<String, Object?> _columns(News news) => {
   'cves': jsonEncode(news.cves),
   'folded': foldText('${news.title}\n${news.text}\n${news.cves.join(' ')}'),
 };
+
+/// Whether the text in an alert, [old], says the same as [now].
+///
+/// The alerts saved before the deceptive characters were dropped can still have
+/// them. If the text was cut, there is now room for more of it: so for those
+/// alerts what is added at the end doesn't count.
+bool _isSame(String old, String now) {
+  final clean = withoutDeceptive(old);
+  final (before, after) = (_solid(clean), _solid(now));
+  return before == after || clean != old && after.startsWith(before);
+}
 
 /// Returns [text] without spaces. They are formatting: "<b>Nexi</b>." becomes
 /// "Nexi ." and, once the bold is gone, "Nexi.".

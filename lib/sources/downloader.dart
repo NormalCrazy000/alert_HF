@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'news.dart';
+import 'sites.dart';
 
 /// The largest answer accepted, once decompressed: 10 MB.
 const maxBodyBytes = 10 * 1024 * 1024;
@@ -43,20 +44,21 @@ class Downloader {
   final Duration timeout;
 
   /// Downloads [url]. With [etag] and [lastModified], only if it changed since
-  /// the answer that had them.
+  /// the answer that had them. With [sites], it never asks anything to others.
   ///
   /// Throws a [SourceException] if it can't.
   Future<Download> download(
     Uri url, {
     String? etag,
     String? lastModified,
+    List<String>? sites,
   }) async {
     final abort = Completer<void>();
     final timer = Timer(timeout, abort.complete);
     const tooSlow = SourceException(SourceProblem.tooSlow);
     try {
       return await Future.any([
-        _follow(url, etag, lastModified, abort.future),
+        _follow(url, etag, lastModified, sites, abort.future),
         // Aborting the request is not enough: it doesn't stop the search for
         // the address of the server.
         abort.future.then((_) => throw tooSlow),
@@ -77,6 +79,7 @@ class Downloader {
     Uri url,
     String? etag,
     String? lastModified,
+    List<String>? sites,
     Future<void> abort,
   ) async {
     for (var redirects = 0; redirects <= _maxRedirects; redirects++) {
@@ -85,6 +88,9 @@ class Downloader {
       }
       if (url.host.isEmpty) {
         throw const SourceException(SourceProblem.badRedirect);
+      }
+      if (sites != null && !isOnSites(url, sites)) {
+        throw SourceException(SourceProblem.otherSite, url.host);
       }
       final request = http.AbortableRequest('GET', url, abortTrigger: abort)
         ..followRedirects = false

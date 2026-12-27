@@ -3,7 +3,7 @@
 L'app avvisa da subito, senza configurarla, su aziende e servizi italiani e sulle vulnerabilità gravi del software.
 Quattro punti: protezioni su link e testi, nuovi feed, lettore delle librerie da GitHub, filtri già attivi.
 
-## [ ] 1. link-sicuri: Protezioni su link, testi e reindirizzamenti
+## [x] 1. link-sicuri: Protezioni su link, testi e reindirizzamenti
 
 Una fonte violata potrebbe pubblicare link o testi ingannevoli: l'app avvisa, pulisce o blocca.
 I link sono bloccati finché non li accendi: su un telefono non aggiornato può bastare aprire una pagina violata.

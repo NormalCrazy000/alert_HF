@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/sources/downloader.dart';
 import 'package:alert_hf/sources/news.dart';
+import 'package:alert_hf/sources/sites.dart';
 import 'package:alert_hf/sources/source.dart';
 import 'package:alert_hf/sources/source_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,9 +30,9 @@ void main() {
     parseTimeout: parseTimeout,
   );
 
-  /// A source of [kind].
+  /// A source of [kind], which is not a default one: it has no sites.
   Source sourceOf(SourceKind kind) => Source(
-    key: kind.name,
+    key: 'test-${kind.name}',
     name: kind.name,
     kind: kind,
     url: Uri.parse('https://example.org/${kind.name}'),
@@ -69,6 +70,48 @@ void main() {
     expect(reading.news, isEmpty);
     expect(reading.checkpoint.etag, '"vecchio"');
     expect(reading.onlyChanges, isTrue);
+  });
+
+  test('only the default sources are held to their sites', () async {
+    Future<Reading> read(String key, SourceKind kind) =>
+        readerOf(
+          (request) => request.url.host == 'example.net'
+              ? rss(['a'])
+              : http.Response(
+                  '',
+                  302,
+                  headers: {'location': 'https://example.net/'},
+                ),
+        ).read(
+          Source(
+            key: key,
+            name: key,
+            kind: kind,
+            url: Uri.parse('https://${defaultSites[key]?.first ?? 'a.it'}/'),
+          ),
+          filters: [
+            Filter(name: 'A', keywords: ['nexi']),
+          ],
+        );
+    for (final (key, kind) in [
+      ('cert-agid', SourceKind.feed),
+      ('google-news', SourceKind.googleNews),
+      ('nvd', SourceKind.nvd),
+    ]) {
+      await expectLater(
+        read(key, kind),
+        throwsA(
+          isA<SourceException>().having(
+            (e) => e.problem,
+            'problem',
+            SourceProblem.otherSite,
+          ),
+        ),
+        reason: key,
+      );
+    }
+    final reading = await read('https://a.it/', SourceKind.feed);
+    expect(reading.news, hasLength(1));
   });
 
   group('Google News', () {

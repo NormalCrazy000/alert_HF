@@ -64,6 +64,9 @@ void _tests(AppLocalizations texts) {
   Future<Source> byKey(String key) async =>
       (await store.all()).singleWhere((s) => s.key == key);
 
+  /// The row of the permission to open links.
+  final linksSwitch = find.widgetWithText(SwitchListTile, texts.allowLinks);
+
   /// The tile of the source called [name].
   Finder tile(String name) => find.widgetWithText(ListTile, name);
 
@@ -125,15 +128,49 @@ void _tests(AppLocalizations texts) {
     );
     await tester.enterText(find.bySemanticsLabel(texts.interval), '');
     await tap(tester, find.text(texts.save));
+    await tap(tester, find.text(texts.goOn));
     expect(find.text(texts.addressTaken), findsOneWidget);
 
     await tester.enterText(
       find.bySemanticsLabel(texts.address),
       'https://example.org/feed',
     );
+    // It can't be allowed to open links yet.
+    expect(tester.widget<SwitchListTile>(linksSwitch).onChanged, isNull);
     await tap(tester, find.text(texts.save));
+    expect(find.text(texts.unverifiedDetails), findsOneWidget);
+    await tap(tester, find.text(texts.cancel));
+    expect(await store.all(), hasLength(12));
+    await tap(tester, find.text(texts.save));
+    await tap(tester, find.text(texts.goOn));
     expect(tile('Mio'), findsOneWidget);
     expect((await byKey('https://example.org/feed')).interval, isNull);
+  });
+
+  testWidgets('allows the links of a feed until its address changes', (
+    tester,
+  ) async {
+    const first = 'https://example.org/feed';
+    const second = 'https://example.org/2';
+    await store.save(Source.custom(name: 'Mio', url: first));
+    await start(tester);
+    await tap(tester, tile('Mio'));
+    await tap(tester, linksSwitch);
+    // The address is the same: there is nothing to confirm.
+    await tap(tester, find.text(texts.save));
+    expect((await byKey(first)).allowsLinks, isTrue);
+
+    await tap(tester, tile('Mio'));
+    await tester.enterText(find.bySemanticsLabel(texts.address), second);
+    await tester.pumpAndSettle();
+    final row = tester.widget<SwitchListTile>(linksSwitch);
+    expect((row.value, row.onChanged), (false, null));
+    await tap(tester, find.text(texts.save));
+    await tap(tester, find.text(texts.cancel));
+    expect((await byKey(first)).allowsLinks, isTrue);
+    await tap(tester, find.text(texts.save));
+    await tap(tester, find.text(texts.goOn));
+    expect((await byKey(second)).allowsLinks, isFalse);
   });
 
   testWidgets('changes and deletes a feed', (tester) async {
@@ -152,7 +189,9 @@ void _tests(AppLocalizations texts) {
     expect(await store.all(), hasLength(12));
   });
 
-  testWidgets('a default source changes only its schedule', (tester) async {
+  testWidgets('a default source changes only its schedule and links', (
+    tester,
+  ) async {
     await start(tester);
     await tap(tester, tile('NVD'));
     expect(find.bySemanticsLabel(texts.name), findsNothing);
@@ -160,6 +199,12 @@ void _tests(AppLocalizations texts) {
     await tester.enterText(find.bySemanticsLabel(texts.interval), '600');
     await tap(tester, find.text(texts.save));
     expect((await byKey('nvd')).interval, 600);
+    expect((await byKey('nvd')).allowsLinks, isTrue);
+
+    await tap(tester, tile('NVD'));
+    await tap(tester, linksSwitch);
+    await tap(tester, find.text(texts.save));
+    expect((await byKey('nvd')).allowsLinks, isFalse);
   });
 
   testWidgets('restores the default sources after a confirmation', (

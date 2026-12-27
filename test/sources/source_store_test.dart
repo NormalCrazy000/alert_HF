@@ -95,6 +95,47 @@ void main() {
     expect((await byKey('https://example.org/feed')).active, isFalse);
   });
 
+  group('the permission to open links', () {
+    /// Whether the source with this [key] has it.
+    Future<bool> isAllowed(String key) async => (await byKey(key)).allowsLinks;
+
+    /// Saves the [feed], at this [url], with the permission on.
+    Future<void> saveAllowed(String url, {int? id}) => store.save(
+      Source.custom(id: id, name: 'Mio', url: url, allowsLinks: true),
+    );
+
+    test('goes back to its initial state only for the defaults', () async {
+      for (final (key, allowed) in [
+        ('nvd', false),
+        ('ransomware-live', true),
+      ]) {
+        final id = (await byKey(key)).id!;
+        await store.setSchedule(id, active: true, allowsLinks: allowed);
+        expect(await isAllowed(key), allowed);
+        // Switching the source does not touch it.
+        await store.setSchedule(id, active: true);
+        expect(await isAllowed(key), allowed);
+      }
+      await store.save(feed);
+      await saveAllowed(feed.key, id: (await byKey(feed.key)).id);
+
+      await store.restoreDefaults();
+      expect(await isAllowed('nvd'), isTrue);
+      expect(await isAllowed('ransomware-live'), isFalse);
+      expect(await isAllowed(feed.key), isTrue);
+    });
+
+    test('of a feed is off until its address is saved', () async {
+      await saveAllowed(feed.key);
+      expect(await isAllowed(feed.key), isFalse);
+      final id = (await byKey(feed.key)).id;
+      await saveAllowed(feed.key, id: id);
+      expect(await isAllowed(feed.key), isTrue);
+      await saveAllowed('https://example.org/2', id: id);
+      expect(await isAllowed('https://example.org/2'), isFalse);
+    });
+  });
+
   test('a default source is never deleted', () async {
     await store.delete(await byKey('nvd'));
     expect(await store.all(), hasLength(12));

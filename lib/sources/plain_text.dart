@@ -24,8 +24,20 @@ final _hidden = {
   ),
 };
 
+/// The control characters but the new lines and the tabs, those that turn around
+/// the direction of the text and those that nobody sees. U+200C and U+200D are
+/// not there: they are part of Persian words and of emojis.
+final _deceptive = RegExp(
+  '[\x00-\x08\x0e-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e\u2060'
+  '\u2066-\u2069\ufeff]',
+);
+
+/// Returns [text] without the characters that can make it look like another.
+String withoutDeceptive(String text) => text.replaceAll(_deceptive, '');
+
 /// Turns [html] into plain text: no tags, scripts, styles or comments, entities
-/// decoded and every run of whitespace made into one space.
+/// decoded, deceptive characters dropped and every run of whitespace made into
+/// one space.
 ///
 /// It goes through the text once. The usual regular expressions on whole tags
 /// would start over at each "<": a text made on purpose could keep them busy
@@ -61,9 +73,8 @@ String plainText(String html) {
     out.write(' ');
   }
   out.write(html.substring(at));
-  return out
-      .toString()
-      .replaceAllMapped(_entity, _decode)
+  // After the entities, which can hide those characters.
+  return withoutDeceptive(out.toString().replaceAllMapped(_entity, _decode))
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 }

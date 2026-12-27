@@ -21,9 +21,10 @@ void main() {
   Future<Download> download(
     FutureOr<http.Response> Function(http.Request) answer, {
     Uri? from,
+    List<String>? sites,
   }) =>
       Downloader(MockClient((request) async => answer(request)))
-          .download(from ?? url);
+          .download(from ?? url, sites: sites);
 
   http.Response redirect(String location, [int status = 302]) =>
       http.Response('', status, headers: {'location': location});
@@ -102,6 +103,27 @@ void main() {
         reason: location,
       );
     }
+  });
+
+  test('a source with its sites is not redirected elsewhere', () async {
+    final requests = <String>[];
+    Future<Download> through(String location) => download((request) {
+      requests.add(request.url.host);
+      return request.url.path == '/feed'
+          ? redirect(location)
+          : http.Response('arrivato', 200);
+    }, sites: ['example.org', 'example.net']);
+
+    for (final location in ['/a', 'https://www.example.net/a']) {
+      expect(utf8.decode((await through(location)).body!), 'arrivato');
+    }
+    requests.clear();
+    await expectLater(
+      through('https://falsoexample.org/a'),
+      refusedFor(SourceProblem.otherSite, 'falsoexample.org'),
+    );
+    // The other site was not even asked.
+    expect(requests, ['example.org']);
   });
 
   test('refuses errors, naming the code', () async {

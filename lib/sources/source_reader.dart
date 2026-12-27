@@ -7,6 +7,7 @@ import '../filters/filter.dart';
 import 'downloader.dart';
 import 'news.dart';
 import 'parsers.dart';
+import 'sites.dart';
 import 'source.dart';
 
 /// What is searched on Google News together with the words of a filter.
@@ -81,6 +82,9 @@ class SourceReader {
   /// have none, those that did have them all. The [filters] are only for Google
   /// News, which gets the words of those in use.
   ///
+  /// A default source is not followed out of its sites. A feed of the user is:
+  /// it can move, and the app knows nothing of its sites.
+  ///
   /// Throws a [SourceException] if the source can't be read whole.
   Future<Reading> read(
     Source source, {
@@ -96,7 +100,7 @@ class SourceReader {
       case SourceKind.nvd:
         final start =
             from?.time.subtract(_nvdOverlap) ?? now.subtract(_nvdFirstPeriod);
-        final news = await _readNvd(source.url, start, now);
+        final news = await _readNvd(source, start, now);
         return (
           news: news,
           checkpoint: Checkpoint(time: now),
@@ -114,6 +118,7 @@ class SourceReader {
           source.url,
           etag: from?.etag,
           lastModified: from?.lastModified,
+          sites: defaultSites[source.key],
         );
         return (
           news: (await _parse(source.kind, download, parseTimeout)).news,
@@ -128,7 +133,11 @@ class SourceReader {
   }
 
   /// Reads the CVEs of NVD changed between [start] and [end], page by page.
-  Future<List<News>> _readNvd(Uri url, DateTime start, DateTime end) async {
+  Future<List<News>> _readNvd(
+    Source source,
+    DateTime start,
+    DateTime end,
+  ) async {
     final news = <News>[];
     while (start.isBefore(end)) {
       final limit = start.add(_nvdLongestPeriod);
@@ -140,7 +149,7 @@ class SourceReader {
         _nvdTurn = turn.then((_) => Future.delayed(nvdPause));
         await turn;
         final download = await _downloader.download(
-          url.replace(
+          source.url.replace(
             queryParameters: {
               'lastModStartDate': start.toIso8601String(),
               'lastModEndDate': stop.toIso8601String(),
@@ -148,6 +157,7 @@ class SourceReader {
               'startIndex': '$index',
             },
           ),
+          sites: defaultSites[source.key],
         );
         final page = await _parse(SourceKind.nvd, download, parseTimeout);
         news.addAll(page.news);
@@ -177,6 +187,7 @@ class SourceReader {
               'ceid': 'IT:it',
             },
           ),
+          sites: defaultSites[source.key],
         );
         news.addAll((await _parse(source.kind, download, parseTimeout)).news);
       }

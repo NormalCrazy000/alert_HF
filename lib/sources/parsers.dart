@@ -131,12 +131,13 @@ List<News> _parseKev(Map json) => [
   for (final item in (json['vulnerabilities'] as List).cast<Map>())
     News(
       id: item['cveID'] as String,
-      title: item['vulnerabilityName'] as String,
+      title: withoutDeceptive(item['vulnerabilityName'] as String),
       // The filters look for names of companies and products, and the title
       // doesn't always have both.
-      text:
-          '${item['vendorProject']} ${item['product']}. '
-          '${item['shortDescription']}',
+      text: withoutDeceptive(
+        '${item['vendorProject']} ${item['product']}. '
+        '${item['shortDescription']}',
+      ),
       link: _nvdPage(item['cveID'] as String),
       date: _parseDate(item['dateAdded'] as String),
       // It is what the catalog is about.
@@ -163,8 +164,8 @@ News _parseCve(Map cve) {
   );
   return News(
     id: id,
-    title: id,
-    text: description['value'] as String,
+    title: withoutDeceptive(id),
+    text: withoutDeceptive(description['value'] as String),
     link: _nvdPage(id),
     date: _parseDate(cve['published'] as String),
     severity: _highestSeverity(cve['metrics'] as Map? ?? const {}),
@@ -206,10 +207,11 @@ List<News> _parseHibp(List json) => [
   for (final item in json.cast<Map>())
     News(
       id: item['Name'] as String,
-      title: item['Title'] as String,
+      title: withoutDeceptive(item['Title'] as String),
       // With the site, which the filters may look for.
-      text: '${plainText(item['Description'] as String)} ${item['Domain']}'
-          .trim(),
+      text: withoutDeceptive(
+        '${plainText(item['Description'] as String)} ${item['Domain']}',
+      ).trim(),
       link: Uri.https('haveibeenpwned.com', '/Breach/${item['Name']}'),
       date: _parseDate(item['AddedDate'] as String),
     ),

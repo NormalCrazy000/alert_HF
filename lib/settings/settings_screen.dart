@@ -16,6 +16,7 @@ import 'settings_store.dart';
 typedef _Status = ({
   bool isRunning,
   int interval,
+  bool blocksLinks,
   bool canNotify,
   bool isUnrestricted,
   DateTime? lastCheck,
@@ -23,7 +24,8 @@ typedef _Status = ({
   int failing,
 });
 
-/// The settings of the automatic check, and how the last one went.
+/// The settings of the automatic check and of the links, and how the last check
+/// went.
 class SettingsScreen extends StatefulWidget {
   /// Creates the screen of the settings in [store].
   const SettingsScreen({
@@ -84,6 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final status = (
       isRunning: await widget.background.isRunning(),
       interval: await widget.store.interval(),
+      blocksLinks: await widget.store.blocksLinks(),
       canNotify: await widget.tray.isAllowed(),
       isUnrestricted: await widget.background.isUnrestricted(),
       lastCheck: await widget.store.lastCheck(),
@@ -159,6 +162,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _reload();
   }
 
+  /// Blocks every link, or leaves it to each source.
+  Future<void> _setBlocksLinks(bool on) async {
+    await widget.store.setBlocksLinks(on);
+    await _reload();
+  }
+
   /// The row of a permission: whether it is given and, if not, why it matters
   /// and the way to give it.
   Widget _permission(
@@ -188,6 +197,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       subtitle: Text(texts.generalIntervalHelp),
       trailing: Text('${status.interval}'),
       onTap: () => _changeInterval(status.interval),
+    ),
+    SwitchListTile(
+      title: Text(texts.neverOpenLinks),
+      subtitle: Text(texts.neverOpenLinksHelp),
+      value: status.blocksLinks,
+      onChanged: _setBlocksLinks,
     ),
     _permission(
       texts,

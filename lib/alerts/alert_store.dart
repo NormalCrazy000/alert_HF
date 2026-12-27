@@ -5,6 +5,8 @@ import 'package:sqflite/sqflite.dart';
 import '../filters/filter.dart';
 import '../filters/text_match.dart';
 import '../sources/news.dart';
+import '../sources/plain_text.dart';
+import '../sources/sites.dart';
 import 'alert.dart';
 
 /// How much of the text the list shows, in characters.
@@ -12,6 +14,9 @@ const _previewLength = 200;
 
 /// Reads the alerts in the database, and writes what the user does with them.
 /// Only the `Checker` adds them.
+///
+/// The titles and texts saved by older versions can still have deceptive
+/// characters: they are dropped here, whatever reads them.
 class AlertStore {
   /// Creates a store on an open database.
   AlertStore(this._db);
@@ -59,8 +64,8 @@ class AlertStore {
         for (final row in changes)
           AlertVersion(
             until: _time(row['until'])!,
-            title: row['title'] as String,
-            text: row['text'] as String,
+            title: withoutDeceptive(row['title'] as String),
+            text: withoutDeceptive(row['text'] as String),
             severity: _severity(row['severity']),
             exploited: row['exploited'] == 1,
           ),
@@ -140,7 +145,8 @@ class AlertStore {
     final rows = await _db.rawQuery(
       'SELECT alerts.id, news_id, title, $text AS text, severity, exploited, '
       'link, date, cves, state, muted, notice, updated, '
-      'coalesce(sources.name, source_key) AS source_name '
+      'coalesce(sources.name, source_key) AS source_name, '
+      'source_key, sources.url, allow_links '
       'FROM alerts LEFT JOIN sources ON sources.key = source_key '
       'WHERE $where ORDER BY updated DESC, date DESC, alerts.id DESC',
       arguments,
@@ -160,12 +166,26 @@ class AlertStore {
         Alert(
           id: row['id'] as int,
           sourceName: row['source_name'] as String,
+          allowsLinks: switch (row['allow_links']) {
+            final int allowed => allowed == 1,
+            _ => null,
+          },
+          sites: switch (row['url']) {
+            final String url => sitesOf(
+              row['source_key'] as String,
+              Uri.parse(url),
+            ),
+            _ => const [],
+          },
           filters: filters[row['id']] ?? const [],
           news: News(
             id: row['news_id'] as String,
-            title: row['title'] as String,
-            text: row['text'] as String,
-            link: Uri.tryParse(row['link'] as String? ?? ''),
+            title: withoutDeceptive(row['title'] as String),
+            text: withoutDeceptive(row['text'] as String),
+            link: switch (row['link']) {
+              final String link => Uri.tryParse(link),
+              _ => null,
+            },
             date: _time(row['date']),
             severity: _severity(row['severity']),
             exploited: row['exploited'] == 1,

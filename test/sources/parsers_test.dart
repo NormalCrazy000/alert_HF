@@ -253,6 +253,46 @@ void main() {
     }
   });
 
+  test('drops the deceptive characters from every kind of source', () {
+    const bad = r'\u202Ea\u200Bb';
+    for (final (kind, body) in [
+      (
+        SourceKind.feed,
+        rss(
+          '<title>&#x202E;a&#x200B;b</title>'
+          '<description>&amp;#x202E;a&amp;#x200B;b</description>',
+        ),
+      ),
+      (
+        SourceKind.kev,
+        '{"vulnerabilities": [{"cveID": "CVE-2026-1", '
+            '"vulnerabilityName": "$bad", "vendorProject": "$bad", '
+            '"product": "$bad", "shortDescription": "$bad", '
+            '"dateAdded": "2026-12-25"}]}',
+      ),
+      (
+        SourceKind.nvd,
+        '{"totalResults": 1, "vulnerabilities": [{"cve": {"id": "$bad", '
+            '"published": "2026-12-25T00:00:00.000", '
+            '"descriptions": [{"lang": "en", "value": "$bad"}]}}]}',
+      ),
+      (
+        SourceKind.hibp,
+        '[{"Name": "x", "Title": "$bad", "Description": "$bad", '
+            '"Domain": "$bad", "AddedDate": "2026-12-25T00:00:00Z"}]',
+      ),
+    ]) {
+      final news = parseResponse(kind, utf8.encode(body)).news.single;
+      expect(news.title, 'ab', reason: kind.name);
+      expect(news.text, contains('ab'), reason: kind.name);
+      expect(news.text, isNot(matches('[\u202E\u200B]')), reason: kind.name);
+    }
+  });
+
+  test('keeps the emojis in the titles of Ransomware.live', () {
+    expect(saved('ransomware_live.xml').first.title, startsWith('🏴‍☠️'));
+  });
+
   test('cuts endless titles and texts without splitting a character', () {
     final news = feed(
       rss(

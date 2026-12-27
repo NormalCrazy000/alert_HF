@@ -42,6 +42,12 @@ void _tests(AppLocalizations texts) {
     await tester.pumpAndSettle();
   }
 
+  /// The switch of the row called [title].
+  Finder switchOf(String title) => find.descendant(
+    of: find.widgetWithText(SwitchListTile, title),
+    matching: find.byType(Switch),
+  );
+
   /// Starts the app and opens the settings.
   Future<void> start(WidgetTester tester) async {
     tester.platformDispatcher.localesTestValue = [Locale(texts.localeName)];
@@ -59,7 +65,7 @@ void _tests(AppLocalizations texts) {
     tester,
   ) async {
     await start(tester);
-    await tap(tester, find.byType(Switch));
+    await tap(tester, switchOf(texts.automaticCheck));
     expect(find.text(texts.notificationsQuestion), findsOneWidget);
     await tap(tester, find.text(texts.goOn));
     expect(tray.allowed, isTrue);
@@ -71,7 +77,7 @@ void _tests(AppLocalizations texts) {
     expect(await store.isAutomatic(), isTrue);
     expect(find.text(texts.allowed), findsNWidgets(2));
 
-    await tap(tester, find.byType(Switch));
+    await tap(tester, switchOf(texts.automaticCheck));
     expect(service.isOn, isFalse);
     expect(await store.isAutomatic(), isFalse);
   });
@@ -80,7 +86,7 @@ void _tests(AppLocalizations texts) {
     tester,
   ) async {
     await start(tester);
-    await tap(tester, find.byType(Switch));
+    await tap(tester, switchOf(texts.automaticCheck));
     await tap(tester, find.text(texts.cancel));
     await tap(tester, find.text(texts.cancel));
     expect(service.isOn, isTrue);
@@ -112,9 +118,12 @@ void _tests(AppLocalizations texts) {
       ..unrestricted = true
       ..canStart = false;
     await start(tester);
-    await tap(tester, find.byType(Switch));
+    await tap(tester, switchOf(texts.automaticCheck));
     expect(find.text(texts.serviceNotStarted), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(
+      tester.widget<Switch>(switchOf(texts.automaticCheck)).value,
+      isFalse,
+    );
   });
 
   testWidgets('stops the service even if a request gets lost', (tester) async {
@@ -122,7 +131,7 @@ void _tests(AppLocalizations texts) {
       ..isOn = true
       ..lostStops = 1;
     await start(tester);
-    await tap(tester, find.byType(Switch));
+    await tap(tester, switchOf(texts.automaticCheck));
     expect(service.isOn, isFalse);
     expect(find.text(texts.serviceNotStopped), findsNothing);
   });
@@ -132,9 +141,9 @@ void _tests(AppLocalizations texts) {
       ..isOn = true
       ..lostStops = 99;
     await start(tester);
-    await tap(tester, find.byType(Switch));
+    await tap(tester, switchOf(texts.automaticCheck));
     expect(find.text(texts.serviceNotStopped), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(tester.widget<Switch>(switchOf(texts.automaticCheck)).value, isTrue);
   });
 
   testWidgets('a service stopped by the phone starts with the app', (
@@ -143,6 +152,18 @@ void _tests(AppLocalizations texts) {
     await store.setAutomatic(true);
     await start(tester);
     expect(service.isOn, isTrue);
+  });
+
+  testWidgets('blocks every link until the user says otherwise', (
+    tester,
+  ) async {
+    await start(tester);
+    for (final blocked in [true, false, true]) {
+      final row = switchOf(texts.neverOpenLinks);
+      expect(tester.widget<Switch>(row).value, blocked);
+      expect(await store.blocksLinks(), blocked);
+      await tap(tester, row);
+    }
   });
 
   testWidgets('changes the general interval', (tester) async {

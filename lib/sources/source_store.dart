@@ -23,7 +23,8 @@ class SourceStore {
     return rows.map(_fromRow).toList();
   }
 
-  /// Adds a feed, or updates it if it has an id.
+  /// Adds a feed, or updates it if it has an id. Its links are not allowed until
+  /// it is saved again with the same address: nobody has verified a new one.
   ///
   /// Throws a [DuplicateSourceException] if the address is already there.
   Future<void> save(Source source) async {
@@ -65,6 +66,10 @@ class SourceStore {
           'WHERE source_key = (SELECT key FROM sources WHERE id = ?)',
           [source.key, source.id],
         );
+        await txn.rawUpdate(
+          'UPDATE sources SET allow_links = (? AND url = ?) WHERE id = ?',
+          [source.allowsLinks ? 1 : 0, '${source.url}', source.id],
+        );
         await txn.update(
           'sources',
           row,
@@ -78,18 +83,27 @@ class SourceStore {
     }
   }
 
-  /// Switches the source with this [id] on or off and sets its [interval]. For
-  /// the default sources nothing else can change.
-  Future<void> setSchedule(int id, {required bool active, int? interval}) =>
-      _db.transaction((txn) async {
-        if (active) await _startOver(txn, 'id = ? AND active = 0', [id]);
-        await txn.update(
-          'sources',
-          {'active': active ? 1 : 0, 'interval': interval},
-          where: 'id = ?',
-          whereArgs: [id],
-        );
-      });
+  /// Switches the source with this [id] on or off and sets its [interval] and,
+  /// if given, whether it [allowsLinks]. For the default sources nothing else
+  /// can change.
+  Future<void> setSchedule(
+    int id, {
+    required bool active,
+    int? interval,
+    bool? allowsLinks,
+  }) => _db.transaction((txn) async {
+    if (active) await _startOver(txn, 'id = ? AND active = 0', [id]);
+    await txn.update(
+      'sources',
+      {
+        'active': active ? 1 : 0,
+        'interval': interval,
+        if (allowsLinks != null) 'allow_links': allowsLinks ? 1 : 0,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  });
 
   /// Notes that the source with this [id] was read at [time].
   Future<void> recordSuccess(int id, DateTime time) => _update(id, {
@@ -161,7 +175,8 @@ class SourceStore {
   Future<void> restoreDefaults() => _db.transaction((txn) async {
     await _startOver(txn, 'active = 0 AND default_active = 1', []);
     await txn.execute(
-      'UPDATE sources SET active = default_active, interval = default_interval '
+      'UPDATE sources SET active = default_active, '
+      'interval = default_interval, allow_links = default_allow_links '
       'WHERE default_active IS NOT NULL',
     );
   });
@@ -217,6 +232,7 @@ Source _fromRow(Map<String, Object?> row) {
     active: row['active'] == 1,
     interval: row['interval'] as int?,
     isDefault: row['default_active'] != null,
+    allowsLinks: row['allow_links'] == 1,
     lastSuccess: time('last_success'),
     error: error == null
         ? null

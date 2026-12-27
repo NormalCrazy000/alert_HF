@@ -62,6 +62,47 @@ void main() {
     });
   });
 
+  test('the links of a feed lead to the site of its address', () async {
+    final sources = SourceStore(db);
+    const url = 'https://www.example.org/feed';
+    await sources.save(Source.custom(name: 'Mio', url: url));
+    await addAlerts(db, [const News(id: '4', title: 'Mia')], source: url);
+    Future<(bool?, List<String>)> links() async {
+      final alert = (await store.list(source: url)).single;
+      return (alert.allowsLinks, alert.sites);
+    }
+
+    final (allowed, sites) = await links();
+    expect(allowed, isFalse);
+    expect(sites, ['example.org']);
+
+    await sources.delete(
+      (await sources.all()).singleWhere((s) => s.key == url),
+    );
+    final (gone, none) = await links();
+    expect(gone, isNull);
+    expect(none, isEmpty);
+  });
+
+  test('alerts saved with deceptive characters are read without', () async {
+    await addAlerts(db, [const News(id: '1', title: 'Nexi è giù', text: 'b')]);
+    // As they were saved before those characters were dropped.
+    const bad = {'title': 'a\u202Eb', 'text': 'c\u200Bd'};
+    await db.update('alerts', bad);
+    await db.update('alert_changes', bad);
+    final alert = (await store.byId(1))!;
+    final change = alert.changes.single;
+    expect((change.title, change.text), ('ab', 'cd'));
+    // The list and the notifications too.
+    for (final read in [
+      alert,
+      ...await store.list(),
+      ...await store.pending(),
+    ]) {
+      expect((read.news.title, read.news.text), ('ab', 'cd'));
+    }
+  });
+
   test('the list has only the beginning of long texts', () async {
     await addAlerts(db, [News(id: '4', title: 'Lunga', text: 'a' * 5000)]);
     final alert = (await store.list(search: 'lunga')).single;

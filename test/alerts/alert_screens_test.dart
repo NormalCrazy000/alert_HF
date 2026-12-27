@@ -6,7 +6,9 @@ import 'package:alert_hf/data/database.dart';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_store.dart';
 import 'package:alert_hf/l10n/app_localizations.dart';
+import 'package:alert_hf/settings/settings_store.dart';
 import 'package:alert_hf/sources/news.dart';
+import 'package:alert_hf/sources/source_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -235,11 +237,14 @@ void _tests(AppLocalizations texts) {
     /// Adds an alert that said other things before, and opens it.
     Future<void> open(
       WidgetTester tester, {
-      String link = 'https://a.it/x',
+      String link = 'https://cert-agid.gov.it/x',
+      String source = 'cert-agid',
+      bool blocksLinks = false,
     }) async {
+      await SettingsStore(db).setBlocksLinks(blocksLinks);
       await addAlerts(db, [
         const News(id: '1', title: 'Nexi', text: 'Vecchio'),
-      ]);
+      ], source: source);
       await addAlerts(db, [
         News(
           id: '1',
@@ -249,7 +254,7 @@ void _tests(AppLocalizations texts) {
           severity: Severity.high,
           exploited: true,
         ),
-      ]);
+      ], source: source);
       await start(tester);
       await tap(tester, find.text('Nexi'));
     }
@@ -324,11 +329,115 @@ void _tests(AppLocalizations texts) {
       await tap(tester, find.text(texts.openLink));
       // The real site, not what the address pretends to be.
       expect(find.text(texts.openQuestion('evil.example')), findsOneWidget);
+      expect(find.text(texts.otherSite), findsOneWidget);
       await tap(tester, find.text(texts.cancel));
       expect(opened, isEmpty);
       await tap(tester, find.text(texts.openLink));
       await tap(tester, find.text(texts.open));
       expect(opened, ['https://a.it@evil.example/x']);
+    });
+
+    testWidgets('warns of another site even if its name is endless', (
+      tester,
+    ) async {
+      final host = '${'abcdefghi.' * 24}example';
+      await open(tester, link: 'https://$host/x');
+      tester.view
+        ..physicalSize = const Size(320, 480)
+        ..devicePixelRatio = 1;
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text(texts.openLink), 100);
+      await tap(tester, find.text(texts.openLink));
+      expect(find.text(texts.openQuestion(host)), findsOneWidget);
+      // Whole and on the screen, without scrolling.
+      final warning = find.text(texts.otherSite);
+      expect(warning.hitTestable(), findsOneWidget);
+      expect(tester.getSize(warning).height, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens the links of its source without warnings', (
+      tester,
+    ) async {
+      await open(tester);
+      await tap(tester, find.text(texts.openLink));
+      expect(find.text(texts.openQuestion('cert-agid.gov.it')), findsOneWidget);
+      expect(find.text(texts.otherSite), findsNothing);
+      expect(find.text(texts.throughGoogle), findsNothing);
+    });
+
+    testWidgets('says that Google News leads elsewhere', (tester) async {
+      await open(
+        tester,
+        link: 'https://news.google.com/rss/articles/x',
+        source: 'google-news',
+      );
+      await tap(tester, find.text(texts.openLink));
+      expect(find.text(texts.throughGoogle), findsOneWidget);
+      expect(find.text(texts.otherSite), findsNothing);
+    });
+
+    for (final (blocks, allows) in [
+      (true, true),
+      (true, false),
+      (false, false),
+      (false, true),
+    ]) {
+      testWidgets('with never open $blocks and source allowed $allows '
+          '${!blocks && allows ? 'opens' : 'blocks'} the link', (tester) async {
+        await db.update('sources', {'allow_links': allows ? 1 : 0});
+        await open(tester, blocksLinks: blocks);
+        const site = 'cert-agid.gov.it';
+        Matcher shown(bool isShown) => isShown ? findsOneWidget : findsNothing;
+        expect(find.text(texts.openLink), shown(!blocks && allows));
+        expect(find.text(texts.linkBlockedByApp(site)), shown(blocks));
+        expect(
+          find.text(texts.linkBlockedBySource(site)),
+          shown(!blocks && !allows),
+        );
+      });
+    }
+
+    testWidgets('has its link blocked at first', (tester) async {
+      await addAlerts(db, [
+        News(id: '1', title: 'Nexi', link: Uri.parse('https://a.it/x')),
+      ]);
+      await start(tester);
+      await tap(tester, find.text('Nexi'));
+      expect(find.text(texts.linkBlockedByApp('a.it')), findsOneWidget);
+      expect(find.text(texts.openLink), findsNothing);
+    });
+
+    testWidgets('has its link blocked if its source is gone', (tester) async {
+      await db.update('sources', {
+        'default_active': null,
+      }, where: "key = 'cert-agid'");
+      await open(tester);
+      final sources = SourceStore(db);
+      await sources.delete(
+        (await sources.all()).singleWhere((s) => s.key == 'cert-agid'),
+      );
+      service.send({'asked': false});
+      await tester.pumpAndSettle();
+      expect(
+        find.text(texts.linkBlockedWithoutSource('cert-agid.gov.it')),
+        findsOneWidget,
+      );
+      expect(find.text(texts.openLink), findsNothing);
+    });
+
+    testWidgets('does not open a link to a file', (tester) async {
+      await open(tester, link: 'https://cert-agid.gov.it/x.APK');
+      expect(find.text(texts.openLink), findsNothing);
+      expect(find.text(texts.linkIsFile), findsOneWidget);
+    });
+
+    testWidgets('without a link says nothing of it', (tester) async {
+      await addAlerts(db, [const News(id: '1', title: 'Nexi')]);
+      await start(tester);
+      await tap(tester, find.text('Nexi'));
+      expect(find.text(texts.linkBlockedByApp('')), findsNothing);
+      expect(find.text(texts.linkNotSafe), findsNothing);
     });
 
     testWidgets('says if there is no browser', (tester) async {

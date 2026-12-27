@@ -177,6 +177,17 @@ const migrations = [
     'CREATE INDEX alert_changes_alert ON alert_changes (alert_id)',
     'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
   ],
+  [
+    // Whether the links of the source can be opened, and what a default source
+    // came with, to restore it. The news of Ransomware.live comes from the
+    // criminals, and nobody has verified the feeds of the user.
+    'ALTER TABLE sources ADD COLUMN allow_links INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE sources ADD COLUMN default_allow_links INTEGER',
+    "UPDATE sources SET default_allow_links = key <> 'ransomware-live' "
+        'WHERE default_active IS NOT NULL',
+    'UPDATE sources SET allow_links = default_allow_links '
+        'WHERE default_active IS NOT NULL',
+  ],
 ];
 
 /// Opens the database at [path], creating or updating it as needed.
