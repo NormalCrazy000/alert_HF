@@ -234,7 +234,7 @@ void main() {
     test('of characters now dropped does not count', () async {
       // As it was saved before they were dropped.
       await db.update('alerts', {
-        'title': 'Attacco\uFEFF a \u202ENexi',
+        'title': 'Attacco\uFEFF a \u202E\u2063Nexi',
         'text': 'Te\u200Bsto',
       });
       reader.news = [news('1', severity: Severity.low)];

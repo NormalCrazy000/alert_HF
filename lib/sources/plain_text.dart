@@ -28,8 +28,8 @@ final _hidden = {
 /// the direction of the text and those that nobody sees. U+200C and U+200D are
 /// not there: they are part of Persian words and of emojis.
 final _deceptive = RegExp(
-  '[\x00-\x08\x0e-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e\u2060'
-  '\u2066-\u2069\ufeff]',
+  '[\x00-\x08\x0e-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e'
+  '\u2060-\u2064\u2066-\u2069\ufeff]',
 );
 
 /// Returns [text] without the characters that can make it look like another.

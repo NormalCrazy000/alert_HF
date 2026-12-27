@@ -33,6 +33,9 @@ class FakeReader implements SourceReader {
   Duration get nvdPause => Duration.zero;
 
   @override
+  Duration get googlePause => Duration.zero;
+
+  @override
   Duration get parseTimeout => Duration.zero;
 
   @override

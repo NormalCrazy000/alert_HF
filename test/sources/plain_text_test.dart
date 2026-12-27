@@ -44,7 +44,7 @@ void main() {
     expect(plainText('a\u200B b \uFEFF c\uFEFFd'), 'a b cd');
     for (final code in [
       0, 0x08, 0x1b, 0x7f, 0x9f, 0x200b, 0x200e, 0x200f, 0x202a, 0x202e, //
-      0x2060, 0x2066, 0x2069, 0xfeff,
+      0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2066, 0x2069, 0xfeff,
     ]) {
       final text = 'a${String.fromCharCode(code)}b';
       expect(withoutDeceptive(text), 'ab', reason: '$code');

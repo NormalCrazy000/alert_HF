@@ -1,7 +1,7 @@
 # fonti-filtri-predefiniti: Fonti e filtri predefiniti
 
 L'app avvisa da subito, senza configurarla, su aziende e servizi italiani e sulle vulnerabilità gravi del software.
-Quattro punti: protezioni su link e testi, nuovi feed, lettore delle librerie da GitHub, filtri già attivi.
+Cinque punti: protezioni su link e testi, nuovi feed, lettore delle librerie da GitHub, filtri già attivi, ricerche complete su Google News.
 
 ## [x] 1. link-sicuri: Protezioni su link, testi e reindirizzamenti
 
@@ -140,3 +140,29 @@ Una voce di menu rimette quelli mancanti.
 - Test: primo avvio, secondo avvio, filtro eliminato che non torna, stesso nome già presente, ripristino, fonti di ogni filtro esistenti nel database, esportazione e importazione.
 - Test sulle parole: "Attacco ad A2A" trovato, "A2A (Agent2Agent)" no, `login.php` no, Spring e Cisco di gravità media no e alta sì, notizie reali di Node.js, Oracle, Kubernetes e Fortinet trovate.
 - `README.md` (in inglese): filtri predefiniti, ripristino, nomi inviati a Google News e come evitarlo; togliere l'invito a creare un filtro per iniziare.
+
+## [x] 5. ricerche-google: Ricerche complete su Google News
+
+Oggi un nome molto citato può nascondere gli altri dello stesso filtro, e i filtri con molte parole ricevono articoli vecchi di mesi.
+Google News è la fonte principale per i vendor: ogni nome deve avere spazio, senza fare troppe richieste.
+
+### Decisions
+- Misurato il 27/12/2026. Google dà al massimo 100 risultati per ricerca: per "Pagamenti" 99 su 100 erano su Nexi. Inoltre conta anche gli `OR` tra le 32 parole che accetta: nei filtri lunghi `when:7d`, scritto in fondo, veniva ignorato, e per "Banche" tutti i 100 risultati erano vecchi.
+- `when:7d` va all'inizio della ricerca, così non viene mai tagliato.
+- Il limite di 32 comprende gli `OR`, i termini fissi e `when:7d`. Con i termini attuali, che restano uguali, alle parole del filtro restano 21 posti, `OR` compresi. Una parola chiave più lunga sta in una ricerca da sola, come oggi.
+- Una ricerca con almeno 90 risultati è piena: Google a volte ne dà 99 invece di 100. Se ha più parole chiave si divide in due metà e si ripete, finché le ricerche non sono più piene o hanno una sola parola chiave.
+- Se è piena anche con una sola parola chiave, si aggiunge una ricerca uguale con `when:1d`, per non perdere le notizie più recenti.
+- I risultati di tutte le ricerche si uniscono, compresi quelli delle ricerche piene; ogni notizia compare una volta sola, come oggi.
+- Google rifiuta chi fa troppe richieste (errore 429, visto dopo circa 60 in pochi minuti). Quindi: ricerche una alla volta, 2 secondi tra una e la successiva, e al massimo 40 per lettura contando anche quelle iniziali. Le iniziali si fanno sempre tutte, anche se sono più di 40; raggiunto il limite non si divide più.
+- Prima si fanno tutte le ricerche iniziali, poi le divisioni. Se fallisce una iniziale, la fonte è in errore come oggi. Se fallisce una divisione, per qualsiasi motivo, ci si ferma e si tiene ciò che si è già trovato: la lettura vale come riuscita.
+- L'intervallo di Google News resta di 900 secondi. Nella simulazione i sette filtri vendor hanno richiesto 16 ricerche, 11 iniziali e 5 aggiuntive, senza alcun articolo oltre i 7 giorni.
+- Google mette nei titoli altri caratteri invisibili, da U+2061 a U+2064: si tolgono come quelli già previsti nella pulizia di titoli e testi, e il confronto con gli avvisi salvati li ignora.
+- Restano fuori: cambiare i termini fissi ("attacco" trova anche notizie di sport) e i nomi rumorosi come A2A, che si possono modificare nei filtri.
+
+### Changes
+- `lib/sources/source_reader.dart`: ordine della ricerca, conteggio delle parole, divisione, pausa e limite. La pausa si può azzerare nei test, come quella di NVD.
+- `lib/sources/plain_text.dart`: i quattro caratteri in più.
+- `test/sources/source_reader_test.dart`: `when:7d` all'inizio; mai più di 32 parole contando gli `OR`; ricerca piena divisa fino alla singola parola; aggiunta di `when:1d`; nessuna divisione sotto i 90 risultati; notizie ripetute una volta sola; limite di 40; pausa tra le ricerche; errore su una ricerca iniziale e su una divisione. Aggiornare i test che controllano il testo della ricerca.
+- `test/sources/plain_text_test.dart`: caratteri nuovi, con le emoji intatte.
+- `README.md` (in inglese): come si divide la ricerca e il limite che resta, cioè che un nome con più di 100 articoli in un giorno può comunque perderne qualcuno.
+- Prova finale fuori dai test: una sola lettura vera con i filtri predefiniti, per non farsi bloccare da Google.
