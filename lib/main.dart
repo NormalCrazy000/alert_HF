@@ -18,7 +18,8 @@ import 'sources/network.dart';
 import 'sources/source_reader.dart';
 import 'sources/source_store.dart';
 
-/// Opens the database, starts the app and, if it is wanted, the service.
+/// Opens the database, adds the default filters the first time, starts the app
+/// and, if it is wanted, the service.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = await openAppDatabase(
@@ -26,6 +27,8 @@ Future<void> main() async {
     databaseName,
     isAlone: !await isServiceRunning(),
   );
+  final filters = FilterStore(db);
+  await filters.addDefaultsOnce();
   final settings = SettingsStore(db);
   final reader = SourceReader(Downloader(publicClient()));
   final background = Background(
@@ -41,7 +44,7 @@ Future<void> main() async {
   runApp(
     AlertHfApp(
       alerts: AlertStore(db),
-      filters: FilterStore(db),
+      filters: filters,
       sources: SourceStore(db),
       settings: settings,
       reader: reader,

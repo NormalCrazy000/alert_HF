@@ -5,7 +5,7 @@ There is no server: the data stays on the phone, and is left out of Android's au
 
 How it was planned is in [plan/alert-hf.md](plan/alert-hf.md) (in Italian).
 
-To start: add a filter with the name to follow, then turn on **Automatic check** in the settings.
+To start, turn on **Automatic check** in the settings: many companies and software are already followed by the [default filters](#default-filters). Add filters for the other names you care about.
 
 ## Language
 
@@ -43,6 +43,23 @@ A filter says what you want to be alerted about:
 - **Words to exclude**: one per line. News with any of them is ignored.
 - **Minimum severity**: optional. News whose source gives no severity gets through anyway.
 - **Sources**: all the active ones, or only those you choose.
+
+### Default filters
+
+The first time it opens, the app adds these filters, all on, even if you had the app before they existed. If you already have a filter with the same name, yours stays as it is. You can change them, switch them off and delete them: they don't come back by themselves.
+
+| Filters | What they look for | Sources |
+|---|---|---|
+| Pagamenti, Poste e corrieri, Negozi, Telefonia ed energia, Banche, Pubblico e trasporti, Web e identità digitale | companies and services used in Italy, by sector | all the active ones |
+| Java, Node.js, Server e database, Container e cloud, Python e PHP, Sistemi e dispositivi | software | CISA KEV, NVD, CSIRT Italia, CERT-EU and the Canadian Centre for Cyber Security |
+| Linux e WordPress | the Linux kernel and WordPress | the same, but not NVD, which has hundreds of them a week |
+| Librerie Java, Librerie Node.js, Librerie Python, Librerie PHP | every library of the ecosystem | the GitHub source of that ecosystem |
+| Bollettini ufficiali | the bulletins of the makers | Node.js, Spring, Oracle, Kubernetes, Cisco and Fortinet |
+
+- Their names and words are in Italian in both languages of the app, as you can change them. They are all in [lib/filters/default_filters.dart](lib/filters/default_filters.dart).
+- The minimum severity is high for all of them. News without a severity gets through anyway. The bulletins of Spring and Cisco of a lower severity are left out by the words to exclude; those of Fortinet don't give it in a way the app can read, so the less serious ones get through too.
+- **Restore default filters**, in the menu at the top right, adds those that are missing. It never touches the ones you have, even if you changed them.
+- The words of the first row are sent to Google News. If you don't want that, switch the Google News source off, or remove it from those filters. The other default filters don't use it.
 
 ### Export and import
 

@@ -10,7 +10,8 @@ import 'filter_edit_screen.dart';
 import 'filter_file.dart';
 import 'filter_store.dart';
 
-/// The list of filters, with export and import in the menu.
+/// The list of filters, with export, import and the default ones in the
+/// menu.
 class FilterListScreen extends StatefulWidget {
   /// Creates the list of the filters in [store].
   const FilterListScreen({
@@ -114,6 +115,15 @@ class _FilterListScreenState extends State<FilterListScreen> {
     }
   }
 
+  /// Adds the default filters that are missing and tells how many. Without a
+  /// question, as the others stay as they are.
+  Future<void> _restore() async {
+    final texts = AppLocalizations.of(context);
+    final added = await widget.store.addDefaults();
+    await _reload();
+    _tell(texts.filtersRestored(added));
+  }
+
   /// Returns the filters in a file chosen by the user, or null if the user
   /// gives up. Throws an [InvalidDataException] if the file is not valid.
   Future<List<Filter>?> _pickFilters() async {
@@ -211,6 +221,7 @@ class _FilterListScreenState extends State<FilterListScreen> {
             itemBuilder: (_) => [
               PopupMenuItem(value: _export, child: Text(texts.exportFilters)),
               PopupMenuItem(value: _import, child: Text(texts.importFilters)),
+              PopupMenuItem(value: _restore, child: Text(texts.restoreFilters)),
             ],
           ),
         ],

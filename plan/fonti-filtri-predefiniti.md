@@ -99,7 +99,7 @@ Copre casi come log4j o axios, che i feed delle piattaforme non riportano.
 - `test/sources/`: risposta reale ridotta; casi senza CVE, senza versione corretta, ritirato, gravità sconosciuta, risposta malformata.
 - `README.md` (in inglese): tabella delle fonti, intervallo e limite di GitHub.
 
-## [ ] 4. filtri-predefiniti: Filtri predefiniti già attivi
+## [x] 4. filtri-predefiniti: Filtri predefiniti già attivi
 
 All'apertura l'app aggiunge filtri pronti per settore e per software. Si possono modificare, spegnere ed eliminare.
 Una voce di menu rimette quelli mancanti.
@@ -123,12 +123,13 @@ Una voce di menu rimette quelli mancanti.
   - Node.js: Node.js, Nodejs, npm, Express.js, Next.js, React, Angular, Vue.js, Electron, Deno, Bun
   - Server e database: nginx, Apache HTTP Server, OpenSSL, OpenSSH, PostgreSQL, MySQL, MariaDB, Redis, MongoDB, Elasticsearch
   - Container e cloud: Docker, Kubernetes, containerd, runc, Helm, Terraform, GitLab, Jenkins
-  - Python e PHP: Python, Django, Flask, PHP-FPM, PHP Group, Laravel, Symfony, WordPress
-  - Sistemi e dispositivi: Windows, Linux kernel, Android, iOS, Chrome, Firefox, Fortinet, FortiOS, Cisco, VMware, Ivanti
+  - Python e PHP: Python, Django, Flask, PHP-FPM, PHP Group, Laravel, Symfony
+  - Sistemi e dispositivi: Windows, Android, iOS, Chrome, Firefox, Fortinet, FortiOS, Cisco, VMware, Ivanti
+  - Linux e WordPress: Linux kernel, WordPress. Questo filtro non legge `nvd`, ma solo le altre quattro fonti: in una settimana NVD ne porta circa 700, quasi tutte senza gravità o su singoli plugin.
 - "Java" e "PHP" da soli no: su NVD scattano sui nomi di file, come `login.php` (34 CVE in una settimana per "php").
 - **Librerie**: quattro filtri, ognuno solo sulla sua fonte GitHub: Librerie Java (parola `maven`, fonte `github-maven`), Librerie Node.js (`npm`, `github-npm`), Librerie Python (`pip`, `github-pip`), Librerie PHP (`composer`, `github-composer`).
-- **Bollettini ufficiali**: solo su `nodejs`, `spring`, `oracle`, `kubernetes`, `cisco`, `fortinet`. Parole: CVE, attacker, Security Release, Security Releases, Security Advisory, Security Incident, vulnerability, vulnerabilities, OpenSSL, Critical Patch Update, Critical Security Patch Update, Security Alert. Escluse: "- MEDIUM -" e "- LOW -", con cui Spring scrive la gravità nel titolo, e "Security Impact Rating: Medium" e "Security Impact Rating: Informational" di Cisco. Fortinet non indica la gravità in modo leggibile: passa tutto.
-- Volume atteso, misurato a fine dicembre 2026: circa 45 avvisi a settimana dalle librerie e alcune decine da NVD, più i bollettini e le notizie delle altre fonti, non misurati. Il primo controllo dà un solo riepilogo, come per ogni filtro nuovo.
+- **Bollettini ufficiali**: solo su `nodejs`, `spring`, `oracle`, `kubernetes`, `cisco`, `fortinet`. Parole: CVE, attacker, Security Release, Security Releases, Security Advisory, Security Incident, vulnerability, vulnerabilities, bypass, OpenSSL, Critical Patch Update, Critical Security Patch Update, Security Alert. Escluse: "- MEDIUM -" e "- LOW -", con cui Spring scrive la gravità nel titolo, e "Security Impact Rating: Medium" e "Security Impact Rating: Informational" di Cisco. Fortinet non indica la gravità in modo leggibile: passano anche i bollettini meno gravi.
+- Volume atteso, misurato a fine dicembre 2026: circa 45 avvisi a settimana dalle librerie e circa 200 da NVD, comprese le CVE ancora senza gravità, più i bollettini e le notizie delle altre fonti. Il primo controllo dà un solo riepilogo, come per ogni filtro nuovo.
 
 ### Changes
 - `lib/filters/default_filters.dart`: elenco dei filtri.

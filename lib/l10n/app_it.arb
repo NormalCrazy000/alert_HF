@@ -26,6 +26,8 @@
   "merge": "Unisci",
   "replaceAll": "Sostituisci tutto",
   "filtersImported": "Filtri importati: {count}.",
+  "restoreFilters": "Ripristina filtri predefiniti",
+  "filtersRestored": "Filtri predefiniti aggiunti: {count}.",
   "importedTitle": "Filtri importati",
   "unknownSources": "Queste fonti non ci sono su questo telefono e sono state ignorate:\n\n{list}\n\nSe vuoi usarle, aggiungile tra le fonti e sceglile nei filtri.",
   "refusedTitle": "File non importato",

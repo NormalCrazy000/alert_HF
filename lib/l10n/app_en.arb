@@ -54,6 +54,15 @@
       }
     }
   },
+  "restoreFilters": "Restore default filters",
+  "filtersRestored": "Default filters added: {count}.",
+  "@filtersRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importedTitle": "Filters imported",
   "unknownSources": "These sources are not on this phone and were ignored:\n\n{list}\n\nTo use them, add them to the sources and choose them in the filters.",
   "@unknownSources": {

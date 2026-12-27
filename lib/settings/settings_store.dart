@@ -4,10 +4,10 @@ import '../sources/source.dart';
 
 /// Reads and writes the settings of the app, and how the last check went.
 class SettingsStore {
-  /// Creates a store on an open database.
+  /// Creates a store on an open database, or on a transaction to write in it.
   SettingsStore(this._db);
 
-  final Database _db;
+  final DatabaseExecutor _db;
 
   /// How often the sources without an interval of their own are checked, in
   /// seconds.
@@ -49,6 +49,14 @@ class SettingsStore {
   /// Notes whether the last attempt found no network.
   Future<void> setOffline(bool offline) =>
       _write('offline', offline ? '1' : '0');
+
+  /// Whether the default filters were already added. It stays so even if the user
+  /// deletes them.
+  Future<bool> hasDefaultFilters() async =>
+      await _read('default_filters') == '1';
+
+  /// Notes that the default filters were added.
+  Future<void> setDefaultFiltersAdded() => _write('default_filters', '1');
 
   /// Returns the value of [key], or null if it was never written.
   Future<String?> _read(String key) async {

@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:alert_hf/data/database.dart';
+import 'package:alert_hf/filters/default_filters.dart';
 import 'package:alert_hf/filters/filter.dart';
 import 'package:alert_hf/filters/filter_store.dart';
+import 'package:alert_hf/settings/settings_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -87,6 +91,106 @@ void main() {
     expect(await stored(), {
       'Nexi': ['nexi'],
       'Ubuntu': ['ubuntu'],
+    });
+  });
+
+  group('the default filters', () {
+    final names = {for (final filter in defaultFilters) filter.name};
+
+    /// Deletes the stored filter with this [name].
+    Future<void> delete(String name) async => store.delete(
+      (await store.all()).singleWhere((f) => f.name == name).id!,
+    );
+
+    test('are added at the first start, next to those of the user', () async {
+      await store.save(Filter(name: 'Nexi', keywords: ['nexi']));
+      await store.addDefaultsOnce();
+      final filters = await store.all();
+      expect({for (final f in filters) f.name}, {'Nexi', ...names});
+      expect(filters.every((f) => f.active), isTrue);
+      final added = {for (final f in filters) f.name: f.toJson()};
+      for (final filter in defaultFilters) {
+        expect(added[filter.name], filter.toJson());
+      }
+    });
+
+    test('do not come back at the next start', () async {
+      await store.addDefaultsOnce();
+      await delete('Java');
+      await store.addDefaultsOnce();
+      expect((await stored()).keys.toSet(), names.difference({'Java'}));
+
+      // Not even if there is none left.
+      await store.import([
+        Filter(name: 'Nexi', keywords: ['nexi']),
+      ], replaceAll: true);
+      await store.addDefaultsOnce();
+      expect((await stored()).keys, ['Nexi']);
+    });
+
+    test('need no writing at the next start', () async {
+      final dir = await Directory.systemTemp.createTemp('alert_hf');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = '${dir.path}/test.db';
+      final app = await openAppDatabase(databaseFactoryFfi, path);
+      addTearDown(app.close);
+      await FilterStore(app).addDefaultsOnce();
+
+      // The service, on a connection of its own, is writing.
+      final service = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      addTearDown(service.close);
+      await service.transaction((_) => FilterStore(app).addDefaultsOnce());
+    });
+
+    test('leave alone a filter of the user with the same name', () async {
+      await store.save(
+        Filter(name: 'BANCHE', active: false, keywords: ['la mia']),
+      );
+      final before = (await store.all()).single;
+      await store.addDefaultsOnce();
+      final filters = await store.all();
+      expect(filters, hasLength(defaultFilters.length));
+      final after = filters.singleWhere((f) => f.id == before.id);
+      expect(after.toJson(), before.toJson());
+      expect(after.since, before.since);
+    });
+
+    test('are restored only where missing', () async {
+      await store.addDefaultsOnce();
+      await delete('Java');
+      final banks = (await store.all()).singleWhere((f) => f.name == 'Banche');
+      await store.save(
+        Filter(id: banks.id, name: 'Banche', active: false, keywords: ['mia']),
+      );
+      expect(await store.addDefaults(), 1);
+      final filters = {for (final f in await store.all()) f.name: f};
+      expect(filters.keys.toSet(), names);
+      expect(filters['Banche']!.keywords, ['mia']);
+      expect(filters['Banche']!.active, isFalse);
+      expect(await store.addDefaults(), 0);
+    });
+
+    test('are added all or none, and then at the next start', () async {
+      // The last one can't be written.
+      await db.execute(
+        'CREATE TRIGGER refuse BEFORE INSERT ON filters '
+        "WHEN NEW.name = '${defaultFilters.last.name}' "
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      );
+      await expectLater(
+        store.addDefaultsOnce(),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect(await store.all(), isEmpty);
+      expect(await SettingsStore(db).hasDefaultFilters(), isFalse);
+
+      await db.execute('DROP TRIGGER refuse');
+      await store.addDefaultsOnce();
+      expect(await store.all(), hasLength(defaultFilters.length));
+      expect(await SettingsStore(db).hasDefaultFilters(), isTrue);
     });
   });
 
