@@ -263,11 +263,17 @@ Three scans look for known vulnerabilities (CVEs) in the libraries:
 
 | Scan | Libraries | When | If it finds one |
 |---|---|---|---|
-| `osv-scanner` | Dart and Android | every push on `main`, pull request and version tag, and every morning | the check fails and the Release doesn't start |
+| `osv-scanner` | Dart and Android | every push, pull request and version tag, and every morning | the check fails and the Release doesn't start |
 | Trivy | Dart and Android | the same | the same |
 | Dependabot | Dart | on its own, on GitHub | it warns you and proposes the update, but stops nothing |
 
-The first two are in [.github/workflows/security.yml](.github/workflows/security.yml). They run only on GitHub, on `pubspec.lock` and on the Android libraries that Gradle puts in the APK, and fail whatever the severity. They also fail if they can't check: in that case run the job again.
+The first two are in [.github/workflows/security.yml](.github/workflows/security.yml). They run on GitHub, on `pubspec.lock` and on the Android libraries that Gradle puts in the APK, and fail whatever the severity. They also fail if they can't check: in that case run the job again.
+
+The same tools also run on your computer. `scripts/vuln_scan.sh` checks `pubspec.lock`, and `scripts/vuln_scan.sh --gradle` the Android libraries (slower). To get a warning on every commit, which goes on anyway, run this once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
 
 When a vulnerability is found, update the library: if it is an Android one, usually the Dart library that brings it. If there is no fix yet, or it doesn't concern the app, add an exception in both files, in the project folder, with the reason and an expiry at most 30 days away. After that date the check fails again.
 

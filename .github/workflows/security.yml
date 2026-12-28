@@ -3,8 +3,9 @@
 name: Security
 
 on:
+  # Every branch, so every pushed commit is checked.
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
   schedule:
     # Every morning, in UTC: a new one can be published
